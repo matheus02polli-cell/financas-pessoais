@@ -1950,24 +1950,53 @@ window.FinApp = window.FinApp || {};
     return `${m[3]}/${m[2]}/${m[1]}`;
   }
 
-  function parseAnyDateToISO(raw) {
+  const MONTH_ABBR_MAP = {
+    jan: 1, fev: 2, feb: 2, mar: 3, abr: 4, apr: 4, mai: 5, may: 5,
+    jun: 6, jul: 7, ago: 8, aug: 8, set: 9, sep: 9, out: 10, oct: 10,
+    nov: 11, dez: 12, dec: 12
+  };
+
+  function isValidYMD(y, m, d) {
+    const yn = Number(y), mn = Number(m), dn = Number(d);
+    return yn >= 2000 && yn <= 2035 && mn >= 1 && mn <= 12 && dn >= 1 && dn <= 31;
+  }
+
+  function parseAnyDateToISO(raw, fallbackYear = null) {
     if (!raw) return todayISO();
     const s = String(raw).trim();
+    const defYear = fallbackYear || new Date().getFullYear();
+
     // YYYY-MM-DD
     let m = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
-    if (m) return `${m[1]}-${pad2(m[2])}-${pad2(m[3])}`;
+    if (m && isValidYMD(m[1], m[2], m[3])) return `${m[1]}-${pad2(m[2])}-${pad2(m[3])}`;
+
     // DD/MM/YYYY ou DD-MM-YYYY
     m = s.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})/);
-    if (m) return `${m[3]}-${pad2(m[2])}-${pad2(m[1])}`;
+    if (m && isValidYMD(m[3], m[2], m[1])) return `${m[3]}-${pad2(m[2])}-${pad2(m[1])}`;
+
     // DD/MM/YY
     m = s.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2})$/);
     if (m) {
       const yr = Number(m[3]) >= 70 ? `19${m[3]}` : `20${m[3]}`;
-      return `${yr}-${pad2(m[2])}-${pad2(m[1])}`;
+      if (isValidYMD(yr, m[2], m[1])) return `${yr}-${pad2(m[2])}-${pad2(m[1])}`;
     }
+
+    // DD MMM (AAAA) em PT-BR/EN (ex.: "15 DEZ", "04 NOV 2026")
+    m = s.match(/^(\d{1,2})\s+(?:de\s+)?([a-zA-ZçÇ]{3,9})(?:\s+(?:de\s+)?(\d{2,4}))?/i);
+    if (m) {
+      const monKey = m[2].slice(0, 3).toLowerCase();
+      const monNum = MONTH_ABBR_MAP[monKey];
+      if (monNum) {
+        let yr = defYear;
+        if (m[3]) yr = m[3].length === 2 ? Number(`20${m[3]}`) : Number(m[3]);
+        if (isValidYMD(yr, monNum, m[1])) return `${yr}-${pad2(monNum)}-${pad2(m[1])}`;
+      }
+    }
+
     // OFX YYYYMMDD...
     m = s.match(/^(\d{4})(\d{2})(\d{2})/);
-    if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+    if (m && isValidYMD(m[1], m[2], m[3])) return `${m[1]}-${m[2]}-${m[3]}`;
+
     return todayISO();
   }
 
@@ -3643,11 +3672,27 @@ window.FinApp = window.FinApp || {};
   /* ------------------ 3. EXTRATOR DE TEXTO DE BOLETOS / CONTAS / EXTRATOS PDF/OCR ------------------ */
   function parseFebrabanDueDate(factorStr) {
     const factor = parseInt(factorStr, 10);
-    if (!factor || factor < 1000) return null;
-    // Fator FEBRABAN após 22/02/2025 reiniciou em 1000
-    const base = new Date(Date.UTC(2025, 1, 22));
-    base.setUTCDate(base.getUTCDate() + (factor - 1000));
-    return base.toISOString().slice(0, 10);
+    if (!factor || factor < 1000 || factor > 9999) return null;
+    const nowYear = new Date().getFullYear();
+
+    // Tenta primeiro o ciclo novo FEBRABAN (base 22/02/2025 = fator 1000)
+    const baseNew = new Date(Date.UTC(2025, 1, 22));
+    baseNew.setUTCDate(baseNew.getUTCDate() + (factor - 1000));
+    const yNew = baseNew.getUTCFullYear();
+    if (yNew >= nowYear - 2 && yNew <= nowYear + 2) {
+      return baseNew.toISOString().slice(0, 10);
+    }
+
+    // Fallback para boletos antigos emitidos antes de 22/02/2025 (base 07/10/1997)
+    const baseOld = new Date(Date.UTC(1997, 9, 7));
+    baseOld.setUTCDate(baseOld.getUTCDate() + factor);
+    const yOld = baseOld.getUTCFullYear();
+    if (yOld >= nowYear - 5 && yOld <= nowYear + 1) {
+      return baseOld.toISOString().slice(0, 10);
+    }
+
+    // Rejeita qualquer fator que gere datas absurdas (ex.: 2040/2041)
+    return null;
   }
 
   function extractFromUnstructuredText(text, fileName, state, previewImage = null) {
@@ -3656,23 +3701,47 @@ window.FinApp = window.FinApp || {};
     const fullText = lines.join('\n');
     const normFull = U.normalizeText(fullText);
 
-    // A) Tenta identificar se é extrato/fatura com múltiplas linhas "DD/MM(/AAAA) Descrição Valor"
-    const lineRegex = /(\d{2}\/\d{2}(?:\/\d{2,4})?)\s+(.{3,65}?)\s+(-?\s*(?:R\$\s*)?\d{1,3}(?:\.\d{3})*,\d{2}|\d+\.\d{2})\s*([DC])?$/i;
-    const multiMatches = [];
+    // Descobre o ano/mês de referência do documento (pelo vencimento, emissão ou cabeçalho)
     const curYear = new Date().getFullYear();
+    let docYear = curYear;
+    let docDueMonth = null;
+    const refDateMatch = fullText.match(/(?:vencimento|vence\s*em|fatura\s*de|emissao|fechamento)[^\d\n]{0,24}(\d{2}\/\d{2}\/(20\d{2}))/i) ||
+      fullText.match(/\b\d{2}\/\d{2}\/(20\d{2})\b/);
+    if (refDateMatch) {
+      const yFound = Number(refDateMatch[2] || refDateMatch[1]);
+      if (yFound >= 2015 && yFound <= curYear + 2) docYear = yFound;
+      const mParts = (refDateMatch[1] || '').match(/(\d{2})\/(\d{2})\/(20\d{2})/);
+      if (mParts) docDueMonth = Number(mParts[2]);
+    }
+
+    // A) Extrato ou fatura de cartão com múltiplas linhas:
+    // Suporta "DD/MM(/AAAA) Descrição Valor" E "DD MMM Descrição Valor" (Nubank, Inter, C6, XP)
+    const lineRegex = /^(?:.*?)\b(\d{2}\/\d{2}(?:\/\d{2,4})?|\d{2}\s+(?:JAN|FEV|MAR|ABR|MAI|JUN|JUL|AGO|SET|OUT|NOV|DEZ)(?:\s+\d{2,4})?)\s+(.{3,110}?)\s+([-–−]?\s*(?:R\$\s*)?\d{1,3}(?:\.\d{3})*,\d{2})\s*([DC])?\s*$/i;
+    const multiMatches = [];
 
     for (const line of lines) {
       const m = line.match(lineRegex);
       if (m) {
-        let dt = m[1];
-        if (dt.length === 5) dt = `${dt}/${curYear}`;
-        const desc = m[2].trim();
-        let val = U.parseMoneyBR(m[3]);
+        let dtRaw = m[1].trim();
+        let isoDate = U.parseAnyDateToISO(dtRaw, docYear);
+        // Se a fatura vence em Jan/2027 mas a compra é de Nov/Dez sem ano explícito, ajusta para 2026
+        if (!/\d{4}/.test(dtRaw) && docDueMonth && docDueMonth <= 2) {
+          const txMon = Number(isoDate.slice(5, 7));
+          if (txMon >= 11) {
+            isoDate = `${docYear - 1}${isoDate.slice(4)}`;
+          }
+        }
+        const desc = m[2].replace(/\s+/g, ' ').trim();
+        const val = U.parseMoneyBR(m[3].replace(/[–−]/g, '-'));
         const dc = (m[4] || '').toUpperCase();
-        if (/saldo|total da fatura|pagamento minimo|limite/i.test(U.normalizeText(desc))) continue;
+        const nDesc = U.normalizeText(desc);
+        if (/saldo|total da fatura|total a pagar|pagamento minimo|limite disponivel|limite total|encargos|valor total/.test(nDesc)) continue;
         if (!val) continue;
         let type = (val < 0 || dc === 'D') ? 'expense' : (dc === 'C' ? 'income' : 'expense');
-        multiMatches.push({ date: dt, description: desc, amount: Math.abs(val), type });
+        if (/pagamento recebido|pagamento em|estorno|credito na fatura|desconto na fatura/.test(nDesc)) {
+          type = 'income';
+        }
+        multiMatches.push({ date: isoDate, description: desc, amount: Math.abs(val), type });
       }
     }
 
@@ -3693,18 +3762,25 @@ window.FinApp = window.FinApp || {};
     let dueDate = null;
     let emissionDate = null;
 
-    // Linha digitável bancária (47 dígitos)
-    const bankBarcode = fullText.replace(/[^\d]/g, '').match(/(\d{3}\d{1}\d{5}\d{10}\d{10}\d{1})(\d{4})(\d{10})/);
-    if (bankBarcode) {
-      const dueFromCode = parseFebrabanDueDate(bankBarcode[2]);
-      const valFromCode = parseInt(bankBarcode[3], 10) / 100;
-      if (dueFromCode) dueDate = dueFromCode;
+    // 1º Prioridade: Data de vencimento explícita escrita no boleto/fatura
+    const dueMatch = fullText.match(/(?:vencimento|vence\s*em|data\s*de\s*vencimento)[^\d\n]{0,22}(\d{2}\/\d{2}\/\d{2,4})/i);
+    if (dueMatch) dueDate = U.parseAnyDateToISO(dueMatch[1], docYear);
+
+    const emissMatch = fullText.match(/(?:emissao|data\s*do\s*documento|leitura)[^\d\n]{0,22}(\d{2}\/\d{2}\/\d{2,4})/i);
+    if (emissMatch) emissionDate = U.parseAnyDateToISO(emissMatch[1], docYear);
+
+    // 2º Linha digitável bancária APENAS no formato estruturado real de 5 campos (nunca concatenando números aleatórios!)
+    const formattedBarcode = fullText.match(/\b(\d{5})[.\s]?(\d{5})\s+(\d{5})[.\s]?(\d{6})\s+(\d{5})[.\s]?(\d{6})\s+(\d)\s+(\d{4})(\d{10})\b/);
+    if (formattedBarcode) {
+      const dueFromCode = parseFebrabanDueDate(formattedBarcode[8]);
+      const valFromCode = parseInt(formattedBarcode[9], 10) / 100;
+      if (!dueDate && dueFromCode) dueDate = dueFromCode;
       if (valFromCode > 0 && valFromCode < 1000000) amount = valFromCode;
     }
 
     // Valor explícito próximo a "Valor a pagar / Total a pagar / Valor do documento / R$"
     const valPatterns = [
-      /(?:valor\s*(?:a\s*pagar|do\s*documento|cobrado|total)|total\s*(?:a\s*pagar|da\s*fatura|geral))[^\d\n]{0,20}(?:R\$\s*)?(\d{1,3}(?:\.\d{3})*,\d{2})/i,
+      /(?:valor\s*(?:a\s*pagar|do\s*documento|cobrado|total)|total\s*(?:a\s*pagar|da\s*fatura|geral))[^\d\n]{0,24}(?:R\$\s*)?(\d{1,3}(?:\.\d{3})*,\d{2})/i,
       /R\$\s*(\d{1,3}(?:\.\d{3})*,\d{2})/i
     ];
     for (const vp of valPatterns) {
@@ -3715,17 +3791,10 @@ window.FinApp = window.FinApp || {};
       }
     }
 
-    // Data de vencimento
-    const dueMatch = fullText.match(/(?:vencimento|vence\s*em|data\s*de\s*vencimento)[^\d\n]{0,18}(\d{2}\/\d{2}\/\d{2,4})/i);
-    if (dueMatch) dueDate = U.parseAnyDateToISO(dueMatch[1]);
-
-    const emissMatch = fullText.match(/(?:emissao|data\s*do\s*documento|leitura)[^\d\n]{0,18}(\d{2}\/\d{2}\/\d{2,4})/i);
-    if (emissMatch) emissionDate = U.parseAnyDateToISO(emissMatch[1]);
-
-    // Se ainda não achou data, pega primeira DD/MM/AAAA do texto
+    // Se ainda não achou data, pega primeira DD/MM/AAAA válida do texto
     if (!dueDate) {
-      const anyDate = fullText.match(/(\d{2}\/\d{2}\/\d{4})/);
-      if (anyDate) dueDate = U.parseAnyDateToISO(anyDate[1]);
+      const anyDate = fullText.match(/\b(\d{2}\/\d{2}\/20\d{2})\b/);
+      if (anyDate) dueDate = U.parseAnyDateToISO(anyDate[1], docYear);
     }
 
     // Identifica concessionária / beneficiário
