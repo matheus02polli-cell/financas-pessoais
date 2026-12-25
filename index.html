@@ -2581,9 +2581,10 @@ window.FinApp = window.FinApp || {};
       return new Promise((resolve, reject) => {
         const tx = db.transaction(STORE_NAME, 'readwrite');
         const store = tx.objectStore(STORE_NAME);
-        const req = store.put(snapshot, STATE_KEY);
-        req.onsuccess = () => resolve(true);
-        req.onerror = () => reject(req.error);
+        store.put(snapshot, STATE_KEY);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error || new Error('Transação abortada'));
       });
     }
     return true;
@@ -3474,6 +3475,50 @@ window.FinApp = window.FinApp || {};
     return null;
   }
 
+  function isInternalMovementDesc(normDesc, isCard) {
+    if (isCard) {
+      // Na fatura do cartão, "Pagamento recebido" / "Pagamento efetuado" é o pagamento da fatura anterior, NÃO receita!
+      if (/pagamento\s*(recebido|efetuado|da\s*fatura|em\s*\d)|pgto\s*fatura|credito\s*pagamento/.test(normDesc)) {
+        return { kind: 'card_bill_payment', title: 'Pagamento de fatura (não é receita)', reason: 'Esta linha representa o pagamento da fatura do cartão. Marcada como transferência interna para não inflar suas receitas nem duplicar gastos.' };
+      }
+      return null;
+    }
+    // No extrato bancário: pagamento de fatura de cartão
+    if (/(pag(a?mento|to)?\s*(de\s*|da\s*)?fatura|pgto\s*fatura|fatura\s*(cartao|nubank|itau|xp|inter|bradesco|santander|visa|master|c6)|itaucard|bradesco\s*cartoes|credicard|pagamento\s*cartao)/.test(normDesc)) {
+      return { kind: 'card_bill_payment', title: 'Pagamento de Fatura de Cartão no extrato', reason: 'Este débito no extrato é o pagamento da fatura do cartão. Marcado como transferência interna para não somar duas vezes com as compras do cartão.' };
+    }
+    // Movimentações internas entre contas próprias / Caixinha / RDB / Poupança
+    if (/(aplicacao\s*rdb|resgate\s*rdb|dinheiro\s*guardado|resgate\s*caixinha|aplicacao\s*caixinha|guardar\s*dinheiro|resgatar\s*dinheiro|transferencia\s*entre\s*contas|mesma\s*titularidade)/.test(normDesc)) {
+      return { kind: 'internal_transfer', title: 'Movimentação interna / Caixinha / RDB', reason: 'Transferência entre contas próprias ou aplicação/resgate interno. Não soma como gasto nem como receita.' };
+    }
+    return null;
+  }
+
+  function classifyDirection(desc, signedVal, dcFlag, isCard) {
+    const nDesc = U.normalizeText(desc);
+
+    if (isCard) {
+      // Em fatura de cartão: estorno/cashback é crédito (reduz gasto / entrada), compras são despesa
+      if (/estorno|cashback|credito na fatura|desconto na fatura|reembolso/.test(nDesc)) return 'income';
+      if (signedVal < 0 && !/iof|juros|multa|anuidade/.test(nDesc)) return 'income';
+      return 'expense';
+    }
+
+    // Regras explícitas de ENTRADA (Receita / Verde) em extratos bancários
+    const incomeRe = /(pix\s*recebid|transferencia\s*recebid|transf\.?\s*recebid|recebid[oa]\s*(pelo\s*pix|via\s*pix|de\b)|recebimento|credito\s*em\s*conta|deposito|salario|folha\s*de\s*pag|pro\s*labore|reembolso|estorno|cashback|rendimento|dividendo|\bjcp\b|ted\s*recebid|doc\s*recebid|valor\s*recebid|entrada\s*pix)/;
+    // Regras explícitas de SAÍDA (Despesa / Vermelho) em extratos bancários
+    const expenseRe = /(pix\s*enviad|transferencia\s*enviad|transf\.?\s*enviad|enviad[oa]\s*(pelo\s*pix|via\s*pix|para\b)|compra\s*(no\s*)?(debito|credito|cartao)|pag(a?mento|to)?\s*(de\s*)?(boleto|conta|pix|fatura)|debito\s*automatico|saque|tarifa|\biof\b|anuidade|ted\s*enviad|doc\s*enviad)/;
+
+    if (incomeRe.test(nDesc)) return 'income';
+    if (expenseRe.test(nDesc)) return 'expense';
+
+    if (dcFlag === 'C') return 'income';
+    if (dcFlag === 'D') return 'expense';
+    if (signedVal < 0) return 'expense';
+    if (signedVal > 0 && /\+/.test(String(signedVal))) return 'income';
+    return signedVal < 0 ? 'expense' : 'income';
+  }
+
   function buildDraftItem(raw, state, sourceMeta = {}) {
     const type = raw.type || (raw.amount < 0 ? 'expense' : 'income');
     const amount = Math.round(Math.abs(Number(raw.amount) || 0) * 100) / 100;
@@ -3645,15 +3690,7 @@ window.FinApp = window.FinApp || {};
       }
       if (!signedAmt) continue;
 
-      let type = signedAmt < 0 ? 'expense' : 'income';
-      if (isCard) {
-        // Em CSV de fatura de cartão (ex.: Nubank/Itaú), compras costumam vir positivas e pagamentos/estornos negativos
-        if (/pagamento recebido|estorno|credito na fatura/i.test(U.normalizeText(rawDesc)) || signedAmt < 0) {
-          type = 'income';
-        } else {
-          type = 'expense';
-        }
-      }
+      let type = classifyDirection(rawDesc, signedAmt, '', isCard);
 
       items.push(buildDraftItem({
         type,
@@ -3714,9 +3751,12 @@ window.FinApp = window.FinApp || {};
       if (mParts) docDueMonth = Number(mParts[2]);
     }
 
+    const isCardDoc = /fatura|cartao\s*de\s*credito|mastercard|visa|elo|limite\s*disponivel|pagamento\s*minimo/.test(normFull + ' ' + U.normalizeText(fileName)) &&
+      !/extrato\s*(de\s*conta|bancario|da\s*conta|mensal\s*da\s*conta)/.test(normFull + ' ' + U.normalizeText(fileName));
+
     // A) Extrato ou fatura de cartão com múltiplas linhas:
     // Suporta "DD/MM(/AAAA) Descrição Valor" E "DD MMM Descrição Valor" (Nubank, Inter, C6, XP)
-    const lineRegex = /^(?:.*?)\b(\d{2}\/\d{2}(?:\/\d{2,4})?|\d{2}\s+(?:JAN|FEV|MAR|ABR|MAI|JUN|JUL|AGO|SET|OUT|NOV|DEZ)(?:\s+\d{2,4})?)\s+(.{3,110}?)\s+([-–−]?\s*(?:R\$\s*)?\d{1,3}(?:\.\d{3})*,\d{2})\s*([DC])?\s*$/i;
+    const lineRegex = /^(?:.*?)\b(\d{2}\/\d{2}(?:\/\d{2,4})?|\d{2}\s+(?:JAN|FEV|MAR|ABR|MAI|JUN|JUL|AGO|SET|OUT|NOV|DEZ)(?:\s+\d{2,4})?)\s+(.{3,110}?)\s+([+\-–−]?\s*(?:R\$\s*)?\d{1,3}(?:\.\d{3})*,\d{2})\s*([DC])?\s*$/i;
     const multiMatches = [];
 
     for (const line of lines) {
@@ -3732,20 +3772,24 @@ window.FinApp = window.FinApp || {};
           }
         }
         const desc = m[2].replace(/\s+/g, ' ').trim();
-        const val = U.parseMoneyBR(m[3].replace(/[–−]/g, '-'));
+        const rawValStr = m[3].replace(/[–−]/g, '-');
+        const val = U.parseMoneyBR(rawValStr);
         const dc = (m[4] || '').toUpperCase();
         const nDesc = U.normalizeText(desc);
-        if (/saldo|total da fatura|total a pagar|pagamento minimo|limite disponivel|limite total|encargos|valor total/.test(nDesc)) continue;
+        if (/saldo\s*(anterior|atual|final|do\s*dia|inicial)|total\s*(da\s*fatura|a\s*pagar|de\s*entradas|de\s*saidas)|pagamento\s*minimo|limite\s*(disponivel|total)|valor\s*total/.test(nDesc)) continue;
         if (!val) continue;
-        let type = (val < 0 || dc === 'D') ? 'expense' : (dc === 'C' ? 'income' : 'expense');
-        if (/pagamento recebido|pagamento em|estorno|credito na fatura|desconto na fatura/.test(nDesc)) {
-          type = 'income';
+
+        let type = classifyDirection(desc, val, dc, isCardDoc);
+        // Se em extrato PDF (não-cartão) o valor veio positivo sem sinal e sem palavra-chave clara de entrada/saída:
+        // mantém expense apenas se parecer estabelecimento comercial sem sinal '+', mas se tiver '+' é income
+        if (!isCardDoc && val > 0 && !dc && !rawValStr.trim().startsWith('+')) {
+          const explicitIncome = /(pix\s*recebid|transferencia\s*recebid|transf\.?\s*recebid|recebid|credito|deposito|salario|reembolso|estorno|rendimento|dividendo|cashback|ted\s*recebid|doc\s*recebid)/.test(nDesc);
+          if (!explicitIncome) type = 'expense';
         }
         multiMatches.push({ date: isoDate, description: desc, amount: Math.abs(val), type });
       }
     }
 
-    const isCardDoc = /fatura|cartao|mastercard|visa|elo|limite disponivel/i.test(normFull + ' ' + fileName);
     if (multiMatches.length >= 2) {
       for (const mm of multiMatches) {
         items.push(buildDraftItem({
@@ -4028,18 +4072,16 @@ window.FinApp = window.FinApp || {};
       const normDesc = U.normalizeText(item.description);
       let dupInfo = null;
 
-      // Caso 1: Pagamento de fatura de cartão de crédito no extrato bancário
-      const isCardBillPayment =
-        item.type === 'expense' &&
-        item.paymentMethod !== 'Crédito' &&
-        /(pag(a?mento|to)?\s*(de\s*)?fatura|pgto\s*fatura|fatura\s*(cartao|nubank|itau|xp|inter|bradesco|santander|visa|master))/i.test(normDesc);
+      // Caso 1: Pagamento de fatura de cartão OU movimentação interna (Caixinha/RDB/Entre contas)
+      const isCardItem = item.paymentMethod === 'Crédito';
+      const internalMatch = isInternalMovementDesc(normDesc, isCardItem);
 
-      if (isCardBillPayment) {
+      if (internalMatch) {
         dupInfo = {
-          kind: 'card_bill_payment',
+          kind: internalMatch.kind,
           severity: 'high',
-          title: 'Possível duplicidade de Fatura de Cartão',
-          reason: 'Este débito no extrato parece ser o pagamento total de uma fatura de cartão. Se as compras do cartão já estão lançadas separadamente, marque como transferência interna para não somar duas vezes.',
+          title: internalMatch.title,
+          reason: internalMatch.reason,
           matchedTxId: null,
           matchedSummary: null
         };
@@ -4199,7 +4241,10 @@ window.FinApp = window.FinApp || {};
     const filteredAll = applyFilters(state.transactions, filters);
     const prevKey = U.shiftMonthKey(monthKey, -1);
 
-    const monthTxs = filteredAll.filter(t => U.getMonthKey(t.date) === monthKey && !t.isInternal);
+    const monthAllWithInternal = filteredAll.filter(t => U.getMonthKey(t.date) === monthKey);
+    const monthTxs = monthAllWithInternal.filter(t => !t.isInternal);
+    const internalExcludedTxs = monthAllWithInternal.filter(t => t.isInternal);
+    const internalExcludedTotal = sumAmount(internalExcludedTxs);
     const prevTxs = filteredAll.filter(t => U.getMonthKey(t.date) === prevKey && !t.isInternal);
 
     const income = sumAmount(monthTxs.filter(isRealIncome));
@@ -4229,6 +4274,10 @@ window.FinApp = window.FinApp || {};
     const variableCost = Math.max(0, totalExpense - fixedCost);
     const fixedPct = totalExpense > 0 ? (fixedCost / totalExpense) * 100 : 0;
     const variablePct = totalExpense > 0 ? (variableCost / totalExpense) * 100 : 0;
+
+    // Separação explícita: Cartão de Crédito vs. Conta (Pix / Débito / Boleto / Dinheiro)
+    const creditCardExpense = sumAmount(consumptionExpenses.filter(t => t.paymentMethod === 'Crédito'));
+    const directAccountExpense = Math.max(0, totalExpense - creditCardExpense);
 
     // Contas a vencer nos próximos 7 dias (e vencidas) — usa base filtrada por conta/cat mas independente do mês caso tenha vencimento próximo
     const today = U.todayISO();
@@ -4356,6 +4405,10 @@ window.FinApp = window.FinApp || {};
       variableCost,
       fixedPct,
       variablePct,
+      creditCardExpense,
+      directAccountExpense,
+      internalExcludedTotal,
+      internalExcludedCount: internalExcludedTxs.length,
       upcomingBills7d,
       upcomingBills7dTotal: sumAmount(upcomingBills7d),
       overdueBills,
@@ -5440,6 +5493,12 @@ window.FinApp = window.FinApp || {};
           <div class="kpi-top"><span class="kpi-label">Despesa Total (Custo de Vida)</span><span class="kpi-icon">📉</span></div>
           <div class="kpi-value text-danger">${U.formatBRL(m.totalExpense)}</div>
           <div class="kpi-meta">${renderDeltaBadge(m.expenseChangePct, true)}</div>
+          <div class="kpi-meta" style="font-size:11.5px;">
+            <span>💳 Cartão: <strong>${U.formatBRL(m.creditCardExpense)}</strong></span>
+            <span>•</span>
+            <span>🏦 Pix/Déb/Boleto: <strong>${U.formatBRL(m.directAccountExpense)}</strong></span>
+          </div>
+          ${m.internalExcludedCount > 0 ? `<div class="kpi-meta" style="font-size:11px;">🔁 ${m.internalExcludedCount} pgto(s) de fatura/interno (${U.formatBRL(m.internalExcludedTotal)}) excluído(s) da soma</div>` : ''}
         </div>
 
         <div class="kpi-card">
@@ -5914,16 +5973,49 @@ window.FinApp = window.FinApp || {};
       .map(a => `<option value="${a.id}" ${a.id === selId ? 'selected' : ''}>${U.escapeHTML(a.name)}</option>`)
       .join('');
 
+    const activeImport = queue.filter(i => i.action === 'import');
+    const previewIncome = activeImport.filter(i => i.type === 'income').reduce((a, b) => a + (Number(b.amount) || 0), 0);
+    const previewExpenseItems = activeImport.filter(i => i.type === 'expense');
+    const previewExpense = previewExpenseItems.reduce((a, b) => a + (Number(b.amount) || 0), 0);
+    const previewCardExp = previewExpenseItems.filter(i => i.paymentMethod === 'Crédito').reduce((a, b) => a + (Number(b.amount) || 0), 0);
+    const previewDirectExp = Math.max(0, previewExpense - previewCardExp);
+    const previewExcluded = queue.filter(i => i.action !== 'import');
+    const previewExcludedTotal = previewExcluded.reduce((a, b) => a + (Number(b.amount) || 0), 0);
+    const previewNet = previewIncome - previewExpense;
+
     const reviewSection = queue.length ? `
       <section class="card mb-18">
         <div class="card-header">
           <div>
             <h2 class="card-title">🔍 Tela de Revisão antes de Salvar (${queue.length} lançamentos extraídos)</h2>
-            <p class="card-subtitle">Confira, edite, recategorize e resolva alertas de duplicidade/vínculo antes de consolidar no banco local.</p>
+            <p class="card-subtitle">Confira o que é <strong>Receita (verde)</strong>, <strong>Despesa (vermelho)</strong> e <strong>Pgto de Fatura / Interno (não soma)</strong> antes de consolidar.</p>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button id="btn-clear-import-queue" class="btn btn-ghost btn-sm">Descartar Fila</button>
             <button id="btn-commit-import" class="btn btn-primary btn-sm">✓ Confirmar e Salvar Lançamentos</button>
+          </div>
+        </div>
+
+        <div class="grid-kpi" style="margin-bottom:14px;">
+          <div class="kpi-card" style="border-left:4px solid var(--success);">
+            <div class="kpi-label">🟢 Entradas (Receitas)</div>
+            <div class="kpi-value text-success">${U.formatBRL(previewIncome)}</div>
+            <div class="kpi-meta"><span>${activeImport.filter(i => i.type === 'income').length} lançamento(s)</span></div>
+          </div>
+          <div class="kpi-card" style="border-left:4px solid var(--danger);">
+            <div class="kpi-label">🔴 Saídas (Gastos Reais)</div>
+            <div class="kpi-value text-danger">${U.formatBRL(previewExpense)}</div>
+            <div class="kpi-meta"><span>💳 Cartão: ${U.formatBRL(previewCardExp)} • 🏦 Pix/Déb: ${U.formatBRL(previewDirectExp)}</span></div>
+          </div>
+          <div class="kpi-card" style="border-left:4px solid var(--accent);">
+            <div class="kpi-label">🧮 Saldo Líquido do Lote</div>
+            <div class="kpi-value ${previewNet >= 0 ? 'text-success' : 'text-danger'}">${U.formatSignedBRL(previewNet)}</div>
+            <div class="kpi-meta"><span>Entradas − Saídas reais</span></div>
+          </div>
+          <div class="kpi-card" style="border-left:4px solid var(--text-muted);">
+            <div class="kpi-label">🔁 Excluídos (Fatura / Interno / Dup.)</div>
+            <div class="kpi-value text-muted">${U.formatBRL(previewExcludedTotal)}</div>
+            <div class="kpi-meta"><span>${previewExcluded.length} item(ns) que NÃO entram no custo</span></div>
           </div>
         </div>
 
@@ -5959,9 +6051,9 @@ window.FinApp = window.FinApp || {};
                   <tr class="${rowCls}" data-draft-idx="${idx}">
                     <td style="min-width:110px;">
                       <div style="font-size:11.5px;font-weight:600;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${U.escapeHTML(item.sourceFile)}">${U.escapeHTML(item.sourceFile)}</div>
-                      <select data-draft-field="type" data-idx="${idx}" style="margin-top:4px;width:100%;">
-                        <option value="expense" ${item.type === 'expense' ? 'selected' : ''}>Despesa</option>
-                        <option value="income" ${item.type === 'income' ? 'selected' : ''}>Receita</option>
+                      <select data-draft-field="type" data-idx="${idx}" style="margin-top:4px;width:100%;font-weight:700;color:${item.type === 'income' ? 'var(--success)' : 'var(--danger)'};">
+                        <option value="expense" ${item.type === 'expense' ? 'selected' : ''}>🔴 Despesa (Gasto)</option>
+                        <option value="income" ${item.type === 'income' ? 'selected' : ''}>🟢 Receita (Entrada)</option>
                       </select>
                       ${item.previewImage ? `<img src="${item.previewImage}" alt="Preview boleto" style="margin-top:6px;width:90px;height:60px;object-fit:cover;border-radius:6px;border:1px solid var(--border);cursor:pointer;" onclick="window.open('${item.previewImage}')" title="Clique para ampliar" />` : ''}
                     </td>
@@ -7326,7 +7418,7 @@ window.FinApp = window.FinApp || {};
           const sug = App.Defaults.suggestCategory(draft.description, draft.type, appState.data.categories, appState.data.settings.customRules);
           draft.categoryId = sug.categoryId;
           render();
-        } else if (field === 'action') {
+        } else if (field === 'action' || field === 'amount' || field === 'paymentMethod') {
           render();
         }
       });
