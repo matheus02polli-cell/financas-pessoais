@@ -162,35 +162,63 @@ html, body {
 .sidebar-nav {
   flex: 1;
   overflow-y: auto;
-  padding: 12px 10px 18px;
+  padding: 8px 10px 10px;
 }
 
 .nav-section-label {
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--text-muted);
-  padding: 12px 10px 6px;
+  padding: 8px 10px 4px;
 }
 
 .nav-item {
   width: 100%;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 9px 12px;
+  gap: 9px;
+  padding: 7px 11px;
   border: none;
   background: transparent;
   color: var(--text-secondary);
   font-family: inherit;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 500;
   border-radius: var(--radius-sm);
   cursor: pointer;
   text-align: left;
   transition: background 0.15s, color 0.15s;
-  margin-bottom: 2px;
+  margin-bottom: 1px;
+}
+
+.cloud-status-box {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.cloud-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.cloud-user-email {
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .nav-item:hover {
@@ -1568,12 +1596,19 @@ table.data-table tbody tr.row-muted {
       </nav>
 
       <div class="sidebar-footer">
-        <div class="privacy-pill">
-          <span>🔒</span>
-          <span>Dados 100% locais no navegador</span>
+        <div id="cloud-status-box" class="cloud-status-box">
+          <div class="cloud-status-row">
+            <span id="cloud-status-text">☁️ Conectando...</span>
+            <button id="btn-cloud-sync" class="icon-btn btn-xs hidden" title="Sincronizar agora com a nuvem">🔄</button>
+          </div>
+          <div id="cloud-user-email" class="cloud-user-email hidden"></div>
+          <div class="cloud-status-actions">
+            <button id="btn-cloud-login-open" class="btn btn-primary btn-xs btn-full hidden">☁️ Entrar / Sincronizar</button>
+            <button id="btn-cloud-logout" class="btn btn-ghost btn-xs btn-full hidden">Sair da conta</button>
+          </div>
         </div>
         <div class="sidebar-actions-row">
-          <button id="btn-demo-sidebar" class="btn btn-outline btn-sm btn-full" title="Carregar 12 meses de dados fictícios realistas">
+          <button id="btn-demo-sidebar" class="btn btn-outline btn-xs btn-full" title="Carregar 12 meses de dados fictícios realistas">
             ✨ Modo Demonstração
           </button>
         </div>
@@ -1882,11 +1917,56 @@ table.data-table tbody tr.row-muted {
     </div>
   </div>
 
+  <!-- Modal: Login / Criar Conta na Nuvem (Supabase) -->
+  <div id="modal-auth" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modal-auth-title">
+    <div class="modal-card" style="max-width:440px;">
+      <div class="modal-header">
+        <div>
+          <h3 id="modal-auth-title">☁️ FinClara na Nuvem</h3>
+          <div class="text-muted" style="font-size:12px;">Sincronize automaticamente entre PC e celular via Supabase</div>
+        </div>
+        <button class="icon-btn modal-close" data-close-modal="modal-auth" aria-label="Fechar">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="type-switch-group" style="margin-bottom:16px;">
+          <label class="type-pill">
+            <input type="radio" name="auth-mode" value="login" checked />
+            <span>🔑 Entrar</span>
+          </label>
+          <label class="type-pill">
+            <input type="radio" name="auth-mode" value="signup" />
+            <span>✨ Criar Conta</span>
+          </label>
+        </div>
+
+        <form id="form-auth">
+          <div class="form-group">
+            <label for="auth-email">E-mail *</label>
+            <input type="email" id="auth-email" required placeholder="seu@email.com" autocomplete="email" style="padding:9px 11px;border-radius:var(--radius-sm);border:1px solid var(--border-strong);background:var(--bg-subtle);color:var(--text);font-size:13.5px;" />
+          </div>
+          <div class="form-group">
+            <label for="auth-password">Senha * (mín. 6 caracteres)</label>
+            <input type="password" id="auth-password" required minlength="6" placeholder="••••••••" autocomplete="current-password" style="padding:9px 11px;border-radius:var(--radius-sm);border:1px solid var(--border-strong);background:var(--bg-subtle);color:var(--text);font-size:13.5px;" />
+          </div>
+          <div id="auth-error-msg" class="alert-box danger hidden" style="margin-bottom:12px;"></div>
+          <button type="submit" id="btn-auth-submit" class="btn btn-primary btn-full">Entrar e Sincronizar</button>
+        </form>
+
+        <div style="text-align:center;margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">
+          <button type="button" id="btn-auth-skip-local" class="btn btn-ghost btn-xs">Usar somente neste navegador (sem nuvem)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Tooltip Flutuante Global para Gráficos -->
   <div id="chart-tooltip" class="chart-tooltip hidden" role="tooltip"></div>
 
   <!-- Container de Notificações (Toasts) -->
   <div id="toast-container" class="toast-container no-print" aria-live="polite"></div>
+
+  <!-- SDK Supabase (Autenticação + Banco PostgreSQL na Nuvem) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <!-- Scripts Modulares (compatíveis tanto via http://localhost quanto abertura direta file://) -->
   <script>
@@ -2689,6 +2769,190 @@ window.FinApp = window.FinApp || {};
     parseBackupJSON,
     clearDatabase,
     getStorageModeLabel
+  };
+})(window.FinApp);
+
+
+/* === cloud.js === */
+/* ==========================================================================
+   FinClara — Autenticação & Sincronização na Nuvem (Supabase + RLS)
+   ========================================================================== */
+window.FinApp = window.FinApp || {};
+
+(function (App) {
+  const SUPABASE_URL = 'https://ooozakugclaahglejvzd.supabase.co';
+  const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9vb3pha3VnY2xhYWhnbGVqdnpkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgzNzczNzQsImV4cCI6MjExMzk1MzM3NH0.lv4hzGte9OwgHR5nVDe6BSUNNH5vx57W9l5Q_ElvyQg';
+
+  let client = null;
+  let currentUser = null;
+  let syncStatus = 'offline'; // 'offline' | 'synced' | 'saving' | 'error'
+  let lastSyncTime = null;
+  let onStatusChangeCb = null;
+
+  function initClient() {
+    if (client) return client;
+    if (window.supabase && typeof window.supabase.createClient === 'function') {
+      client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+        auth: {
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: true
+        }
+      });
+    }
+    return client;
+  }
+
+  function setStatus(status, time = null) {
+    syncStatus = status;
+    if (time) lastSyncTime = time;
+    if (typeof onStatusChangeCb === 'function') {
+      onStatusChangeCb({ status: syncStatus, user: currentUser, lastSyncTime });
+    }
+  }
+
+  async function init(onStatusChange) {
+    onStatusChangeCb = onStatusChange;
+    const sb = initClient();
+    if (!sb) {
+      setStatus('offline');
+      return null;
+    }
+    try {
+      const { data } = await sb.auth.getSession();
+      currentUser = (data && data.session && data.session.user) ? data.session.user : null;
+      setStatus(currentUser ? 'synced' : 'offline');
+      return currentUser;
+    } catch (e) {
+      console.warn('Erro ao restaurar sessão Supabase:', e);
+      setStatus('offline');
+      return null;
+    }
+  }
+
+  async function signIn(email, password) {
+    const sb = initClient();
+    if (!sb) throw new Error('SDK do Supabase não carregou. Verifique sua conexão com a internet.');
+    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) throw new Error(translateAuthError(error.message));
+    currentUser = data.user;
+    setStatus('synced', new Date());
+    return currentUser;
+  }
+
+  async function signUp(email, password) {
+    const sb = initClient();
+    if (!sb) throw new Error('SDK do Supabase não carregou. Verifique sua conexão com a internet.');
+    const { data, error } = await sb.auth.signUp({ email, password });
+    if (error) throw new Error(translateAuthError(error.message));
+    if (!data.session) {
+      // Caso a confirmação de e-mail esteja ativa em algum ambiente, tenta login imediato ou avisa
+      const loginTry = await sb.auth.signInWithPassword({ email, password });
+      if (loginTry.error) {
+        throw new Error('Conta criada! Verifique seu e-mail para confirmar e depois faça login.');
+      }
+      currentUser = loginTry.data.user;
+    } else {
+      currentUser = data.user;
+    }
+    setStatus('synced', new Date());
+    return currentUser;
+  }
+
+  async function signOut() {
+    const sb = initClient();
+    if (sb) {
+      try { await sb.auth.signOut(); } catch (_) {}
+    }
+    currentUser = null;
+    lastSyncTime = null;
+    setStatus('offline');
+  }
+
+  function translateAuthError(msg) {
+    const m = String(msg || '').toLowerCase();
+    if (m.includes('invalid login credentials')) return 'E-mail ou senha incorretos.';
+    if (m.includes('user already registered')) return 'Este e-mail já está cadastrado. Use a aba "Entrar".';
+    if (m.includes('password should be at least')) return 'A senha precisa ter pelo menos 6 caracteres.';
+    if (m.includes('unable to validate email')) return 'Informe um endereço de e-mail válido.';
+    return msg || 'Erro na autenticação.';
+  }
+
+  async function loadFromCloud() {
+    const sb = initClient();
+    if (!sb || !currentUser) return null;
+    setStatus('saving');
+    try {
+      const { data, error } = await sb
+        .from('finclara_vault')
+        .select('state_json, updated_at')
+        .eq('user_id', currentUser.id)
+        .maybeSingle();
+
+      if (error) throw error;
+      setStatus('synced', new Date());
+      if (data && data.state_json && Array.isArray(data.state_json.transactions)) {
+        return {
+          state: data.state_json,
+          updatedAt: data.updated_at
+        };
+      }
+      return { state: null, updatedAt: null };
+    } catch (e) {
+      console.error('Erro ao carregar dados do Supabase:', e);
+      setStatus('error');
+      return null;
+    }
+  }
+
+  async function saveToCloud(stateData) {
+    const sb = initClient();
+    if (!sb || !currentUser) return false;
+    setStatus('saving');
+    try {
+      const snapshot = {
+        version: 1,
+        updatedAt: new Date().toISOString(),
+        transactions: stateData.transactions,
+        cards: stateData.cards,
+        accounts: stateData.accounts,
+        categories: stateData.categories,
+        settings: stateData.settings
+      };
+      const { error } = await sb
+        .from('finclara_vault')
+        .upsert(
+          {
+            user_id: currentUser.id,
+            state_json: snapshot,
+            updated_at: snapshot.updatedAt
+          },
+          { onConflict: 'user_id' }
+        );
+      if (error) throw error;
+      setStatus('synced', new Date());
+      return true;
+    } catch (e) {
+      console.error('Erro ao salvar dados no Supabase:', e);
+      setStatus('error');
+      return false;
+    }
+  }
+
+  function getUser() { return currentUser; }
+  function isLoggedIn() { return Boolean(currentUser); }
+  function getStatusInfo() { return { status: syncStatus, user: currentUser, lastSyncTime }; }
+
+  App.Cloud = {
+    init,
+    signIn,
+    signUp,
+    signOut,
+    loadFromCloud,
+    saveToCloud,
+    getUser,
+    isLoggedIn,
+    getStatusInfo
   };
 })(window.FinApp);
 
@@ -7206,8 +7470,8 @@ window.FinApp = window.FinApp || {};
       <section class="card mb-18">
         <div class="card-header">
           <div>
-            <h2 class="card-title">🔒 Persistência Local, Backup JSON &amp; Modo Demonstração</h2>
-            <p class="card-subtitle">Armazenamento ativo: <strong>${App.DB.getStorageModeLabel()}</strong> • ${appState.data.transactions.length} lançamentos salvos localmente</p>
+            <h2 class="card-title">☁️ Banco na Nuvem (Supabase), Backup JSON &amp; Modo Demonstração</h2>
+            <p class="card-subtitle">Armazenamento ativo: <strong>${App.Cloud && App.Cloud.isLoggedIn() ? `Supabase PostgreSQL (${U.escapeHTML(App.Cloud.getUser().email)}) + Cache Local` : App.DB.getStorageModeLabel()}</strong> • ${appState.data.transactions.length} lançamentos salvos</p>
           </div>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
@@ -7332,9 +7596,78 @@ window.FinApp = window.FinApp || {};
     data: App.Defaults.getDefaultData()
   };
 
-  /* ------------------ PERSISTÊNCIA & TEMA ------------------ */
+  /* ------------------ PERSISTÊNCIA (LOCAL + SUPABASE NUVEM) & TEMA ------------------ */
   async function persist() {
     await App.DB.saveState(appState.data);
+    if (App.Cloud && App.Cloud.isLoggedIn()) {
+      await App.Cloud.saveToCloud(appState.data);
+    }
+  }
+
+  function updateCloudUI(info) {
+    const txt = document.getElementById('cloud-status-text');
+    const emailEl = document.getElementById('cloud-user-email');
+    const btnSync = document.getElementById('btn-cloud-sync');
+    const btnLogin = document.getElementById('btn-cloud-login-open');
+    const btnLogout = document.getElementById('btn-cloud-logout');
+    if (!txt) return;
+
+    if (info && info.user) {
+      const timeStr = info.lastSyncTime
+        ? ` • ${U.pad2(info.lastSyncTime.getHours())}:${U.pad2(info.lastSyncTime.getMinutes())}`
+        : '';
+      if (info.status === 'saving') txt.textContent = '⏳ Salvando na nuvem...';
+      else if (info.status === 'error') txt.textContent = '⚠️ Erro ao sincronizar';
+      else txt.textContent = `☁️ Nuvem ativa${timeStr}`;
+
+      emailEl.textContent = info.user.email || '';
+      emailEl.classList.remove('hidden');
+      btnSync.classList.remove('hidden');
+      btnLogout.classList.remove('hidden');
+      btnLogin.classList.add('hidden');
+    } else {
+      txt.textContent = '💻 Modo local (sem nuvem)';
+      emailEl.classList.add('hidden');
+      btnSync.classList.add('hidden');
+      btnLogout.classList.add('hidden');
+      btnLogin.classList.remove('hidden');
+    }
+  }
+
+  async function syncPullFromCloud(showToast = false) {
+    if (!App.Cloud || !App.Cloud.isLoggedIn()) return;
+    const res = await App.Cloud.loadFromCloud();
+    if (!res) {
+      if (showToast) U.toast('Não foi possível conectar ao Supabase.', 'warning');
+      return;
+    }
+    if (res.state) {
+      const defaults = App.Defaults.getDefaultData();
+      appState.data = {
+        transactions: Array.isArray(res.state.transactions) ? res.state.transactions : [],
+        cards: Array.isArray(res.state.cards) && res.state.cards.length ? res.state.cards : defaults.cards,
+        accounts: Array.isArray(res.state.accounts) && res.state.accounts.length ? res.state.accounts : defaults.accounts,
+        categories: Array.isArray(res.state.categories) && res.state.categories.length ? res.state.categories : defaults.categories,
+        settings: {
+          ...defaults.settings,
+          ...(res.state.settings || {}),
+          rule503020: {
+            ...defaults.settings.rule503020,
+            ...((res.state.settings && res.state.settings.rule503020) || {})
+          }
+        }
+      };
+      await App.DB.saveState(appState.data);
+      applyTheme(appState.data.settings.theme);
+      render();
+      if (showToast) U.toast(`Sincronizado da nuvem (${appState.data.transactions.length} lançamentos)!`);
+    } else if (appState.data.transactions.length > 0) {
+      // Nuvem ainda vazia, envia dados locais para a nuvem
+      await App.Cloud.saveToCloud(appState.data);
+      if (showToast) U.toast('Seus dados locais foram enviados para a nuvem!');
+    } else if (showToast) {
+      U.toast('Conta sincronizada! Seu cofre na nuvem está pronto.');
+    }
   }
 
   function applyTheme(theme) {
@@ -8277,6 +8610,74 @@ window.FinApp = window.FinApp || {};
       U.toast('Categoria excluída.', 'warning');
       render();
     });
+    // Eventos de Autenticação & Nuvem Supabase
+    const btnOpenAuth = document.getElementById('btn-cloud-login-open');
+    if (btnOpenAuth) btnOpenAuth.addEventListener('click', () => openModal('modal-auth'));
+
+    const btnSyncNow = document.getElementById('btn-cloud-sync');
+    if (btnSyncNow) btnSyncNow.addEventListener('click', () => syncPullFromCloud(true));
+
+    const btnLogout = document.getElementById('btn-cloud-logout');
+    if (btnLogout) {
+      btnLogout.addEventListener('click', async () => {
+        if (!confirm('Deseja sair da sua conta na nuvem?')) return;
+        await App.Cloud.signOut();
+        U.toast('Você saiu da conta na nuvem.');
+        openModal('modal-auth');
+      });
+    }
+
+    const btnSkipLocal = document.getElementById('btn-auth-skip-local');
+    if (btnSkipLocal) {
+      btnSkipLocal.addEventListener('click', () => {
+        try { sessionStorage.setItem('finclara_local_only', '1'); } catch (_) {}
+        closeModal('modal-auth');
+      });
+    }
+
+    document.querySelectorAll('input[name="auth-mode"]').forEach(r => {
+      r.addEventListener('change', () => {
+        const isSignup = r.value === 'signup';
+        document.getElementById('btn-auth-submit').textContent = isSignup ? 'Criar Conta e Sincronizar' : 'Entrar e Sincronizar';
+        document.getElementById('auth-error-msg').classList.add('hidden');
+      });
+    });
+
+    const authForm = document.getElementById('form-auth');
+    if (authForm) {
+      authForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const mode = document.querySelector('input[name="auth-mode"]:checked').value;
+        const email = document.getElementById('auth-email').value.trim();
+        const pass = document.getElementById('auth-password').value;
+        const errBox = document.getElementById('auth-error-msg');
+        const submitBtn = document.getElementById('btn-auth-submit');
+
+        errBox.classList.add('hidden');
+        submitBtn.disabled = true;
+        submitBtn.textContent = mode === 'signup' ? 'Criando conta...' : 'Entrando...';
+
+        try {
+          if (mode === 'signup') await App.Cloud.signUp(email, pass);
+          else await App.Cloud.signIn(email, pass);
+          closeModal('modal-auth');
+          await syncPullFromCloud(true);
+        } catch (err) {
+          errBox.textContent = err.message || 'Erro ao autenticar.';
+          errBox.classList.remove('hidden');
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = mode === 'signup' ? 'Criar Conta e Sincronizar' : 'Entrar e Sincronizar';
+        }
+      });
+    }
+
+    // Re-sincroniza automaticamente ao voltar para a aba (ex.: lançou no celular e voltou pro PC)
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && App.Cloud && App.Cloud.isLoggedIn()) {
+        syncPullFromCloud(false);
+      }
+    });
   }
 
   /* ------------------ INICIALIZAÇÃO ------------------ */
@@ -8286,6 +8687,17 @@ window.FinApp = window.FinApp || {};
     applyTheme(appState.data.settings.theme);
     bindStaticEvents();
     render();
+
+    if (App.Cloud) {
+      const user = await App.Cloud.init(updateCloudUI);
+      if (user) {
+        await syncPullFromCloud(false);
+      } else {
+        let skipped = false;
+        try { skipped = sessionStorage.getItem('finclara_local_only') === '1'; } catch (_) {}
+        if (!skipped) openModal('modal-auth');
+      }
+    }
   }
 
   document.addEventListener('DOMContentLoaded', init);
