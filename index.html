@@ -1418,6 +1418,49 @@ table.data-table tbody tr.row-muted {
   .report-sheet { padding: 16px; }
 }
 
+.hm-vals {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-top: 3px;
+}
+
+.hm-val-in { color: var(--success) !important; font-weight: 700; }
+.hm-val-out { color: var(--danger) !important; font-weight: 700; }
+
+.heatmap-cell.has-income-only {
+  background: rgba(22, 163, 74, 0.14) !important;
+  border-color: rgba(22, 163, 74, 0.45);
+}
+
+.heatmap-cell.has-income {
+  box-shadow: inset 3px 0 0 var(--success);
+}
+
+.quarantine-card {
+  border: 2px solid var(--warning);
+  background: var(--bg-elevated);
+  border-radius: var(--radius-lg);
+  padding: 18px 20px;
+  margin-bottom: 18px;
+}
+
+.quarantine-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--warning-soft);
+  border-left: 4px solid var(--warning);
+  margin-bottom: 10px;
+}
+
+.quarantine-item:last-child { margin-bottom: 0; }
+.quarantine-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+
 /* ---------- Impressão / Exportação PDF do Relatório Mensal ---------- */
 @media print {
   * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
@@ -2332,15 +2375,16 @@ window.FinApp = window.FinApp || {};
   ];
 
   const DEFAULT_ACCOUNTS = [
-    { id: 'acc_itau', name: 'Conta Corrente Itaú', type: 'checking', bank: 'Itaú' },
     { id: 'acc_nubank', name: 'Conta Nubank', type: 'checking', bank: 'Nubank' },
+    { id: 'acc_inter', name: 'Conta Banco Inter', type: 'checking', bank: 'Inter' },
+    { id: 'acc_itau', name: 'Conta Corrente Itaú', type: 'checking', bank: 'Itaú' },
     { id: 'acc_carteira', name: 'Carteira (Dinheiro)', type: 'cash', bank: 'Dinheiro' }
   ];
 
   const DEFAULT_CARDS = [
     {
       id: 'card_nubank',
-      name: 'Nubank Ultravioleta',
+      name: 'Cartão Nubank',
       bank: 'Nubank • Mastercard',
       limit: 9500,
       closingDay: 3,
@@ -2348,12 +2392,12 @@ window.FinApp = window.FinApp || {};
       color: '#6d28d9'
     },
     {
-      id: 'card_itau',
-      name: 'Itaú Personnalité',
-      bank: 'Itaú • Visa',
-      limit: 7000,
-      closingDay: 18,
-      dueDay: 25,
+      id: 'card_inter',
+      name: 'Cartão Banco Inter',
+      bank: 'Inter • Mastercard',
+      limit: 6000,
+      closingDay: 5,
+      dueDay: 12,
       color: '#ea580c'
     }
   ];
@@ -2947,9 +2991,9 @@ window.FinApp = window.FinApp || {};
         { desc: 'Netflix Padrão', val: 44.90, day: 4, cat: 'assinaturas', sub: 'Streaming Vídeo', acc: 'card_nubank' },
         { desc: 'Spotify Duo', val: 27.90, day: 7, cat: 'assinaturas', sub: 'Streaming Música', acc: 'card_nubank' },
         { desc: 'Amazon Prime', val: 19.90, day: 11, cat: 'assinaturas', sub: 'Clubes / Entregas', acc: 'card_nubank' },
-        { desc: 'Apple iCloud+ 200GB', val: 14.90, day: 14, cat: 'assinaturas', sub: 'Cloud / Software', acc: 'card_itau' },
+        { desc: 'Apple iCloud+ 200GB', val: 14.90, day: 14, cat: 'assinaturas', sub: 'Cloud / Software', acc: 'card_inter' },
         { desc: 'ChatGPT Plus (OpenAI)', val: 109.90, day: 17, cat: 'assinaturas', sub: 'Cloud / Software', acc: 'card_nubank' },
-        { desc: 'Smart Fit — Plano Black', val: 139.90, day: 9, cat: 'saude', sub: 'Academia / Bem-estar', acc: 'card_itau' }
+        { desc: 'Smart Fit — Plano Black', val: 139.90, day: 9, cat: 'saude', sub: 'Academia / Bem-estar', acc: 'card_inter' }
       ];
       for (const s of subs) {
         if (isCurrentMonth && s.day > currentDay) continue;
@@ -3040,7 +3084,7 @@ window.FinApp = window.FinApp || {};
           categoryId: 'transporte',
           subcategory: isFuel ? 'Combustível' : 'Apps (Uber/99)',
           paymentMethod: isFuel ? 'Crédito' : 'Pix',
-          accountId: isFuel ? 'card_itau' : 'acc_nubank',
+          accountId: isFuel ? 'card_inter' : 'acc_nubank',
           costType: 'variable',
           isBill: false,
           isSubscription: false,
@@ -3105,7 +3149,7 @@ window.FinApp = window.FinApp || {};
           categoryId: 'compras',
           subcategory: month === 12 ? 'Presentes' : 'Casa / Decoração',
           paymentMethod: 'Crédito',
-          accountId: 'card_itau',
+          accountId: 'card_inter',
           costType: 'variable',
           isBill: false,
           isSubscription: false,
@@ -3263,7 +3307,7 @@ window.FinApp = window.FinApp || {};
         day: 15,
         categoryId: 'educacao',
         subcategory: 'Cursos / Especialização',
-        accountId: 'card_itau'
+        accountId: 'card_inter'
       },
       {
         groupId: 'inst_viagem',
@@ -3285,7 +3329,7 @@ window.FinApp = window.FinApp || {};
         day: 20,
         categoryId: 'moradia',
         subcategory: 'Manutenção Residencial',
-        accountId: 'card_itau'
+        accountId: 'card_inter'
       }
     ];
 
@@ -3416,8 +3460,9 @@ CONSUMO DO MES: 348 kWh`;
 
 /* === parsers.js === */
 /* ==========================================================================
-   FinClara — Motor de Importação Inteligente (OFX, CSV, PDF, Imagens OCR)
-   + Categorização Automática + Regra Antiduplicidade e Vínculo Boleto↔Extrato
+   FinClara — Motor Especialista de Importação Bancária (Nubank & Banco Inter)
+   OFX, CSV, PDF (Conta e Cartão Nubank/Inter + Genérico), Imagens OCR
+   + Auto-Exclusão de Duplicidades Confirmadas + Zona de Quarentena
    ========================================================================== */
 window.FinApp = window.FinApp || {};
 
@@ -3436,28 +3481,48 @@ window.FinApp = window.FinApp || {};
     '0336': 'C6 Bank', '336': 'C6 Bank'
   };
 
+  const MONTH_PT_RE = '(?:JAN(?:EIRO)?|FEV(?:EREIRO)?|MAR(?:ÇO|CO)?|ABR(?:IL)?|MAI(?:O)?|JUN(?:HO)?|JUL(?:HO)?|AGO(?:STO)?|SET(?:EMBRO)?|OUT(?:UBRO)?|NOV(?:EMBRO)?|DEZ(?:EMBRO)?)';
+
   function resolveAccountId(hintText, isCreditCard, state) {
     const norm = U.normalizeText(hintText || '');
     if (isCreditCard) {
+      if (norm.includes('nubank') || norm.includes('nu pagamentos')) {
+        const nb = state.cards.find(c => U.normalizeText(c.name + ' ' + c.bank).includes('nubank'));
+        if (nb) return nb.id;
+      }
+      if (norm.includes('inter')) {
+        const inter = state.cards.find(c => U.normalizeText(c.name + ' ' + c.bank).includes('inter'));
+        if (inter) return inter.id;
+      }
       const cardMatch = state.cards.find(c =>
         norm.includes(U.normalizeText(c.name)) ||
         norm.includes(U.normalizeText((c.bank || '').split(' ')[0]))
       );
-      return cardMatch ? cardMatch.id : (state.cards[0] ? state.cards[0].id : 'acc_itau');
+      return cardMatch ? cardMatch.id : (state.cards[0] ? state.cards[0].id : 'acc_nubank');
+    }
+
+    if (norm.includes('nubank') || norm.includes('nu pagamentos')) {
+      const nb = state.accounts.find(a => U.normalizeText(a.name + ' ' + a.bank).includes('nubank'));
+      if (nb) return nb.id;
+    }
+    if (norm.includes('inter')) {
+      const inter = state.accounts.find(a => U.normalizeText(a.name + ' ' + a.bank).includes('inter'));
+      if (inter) return inter.id;
     }
     const accMatch = state.accounts.find(a =>
       norm.includes(U.normalizeText(a.name)) ||
       norm.includes(U.normalizeText(a.bank || ''))
     );
-    return accMatch ? accMatch.id : (state.accounts[0] ? state.accounts[0].id : 'acc_itau');
+    return accMatch ? accMatch.id : (state.accounts[0] ? state.accounts[0].id : 'acc_nubank');
   }
 
   function detectPaymentMethod(description, isCard, trnType = '') {
     const norm = U.normalizeText(description);
     if (isCard) return 'Crédito';
     if (/\bpix\b/.test(norm)) return 'Pix';
+    if (/compra\s*(no\s*)?debito|debito\s*visa|debito\s*master|elo\s*debito/.test(norm)) return 'Débito';
     if (/boleto|titulo|concessionaria|enel|sabesp|comgas|copasa|cemig|cpfl|light|condominio|aluguel|iptu|ipva|darf/.test(norm)) return 'Boleto';
-    if (/ted|doc|transf|rendimento|salario|folha|resgate|aplicacao/.test(norm)) return 'Transferência';
+    if (/ted|doc|transf|rendimento|salario|folha|resgate|aplicacao|rdb|cdb|deposito/.test(norm)) return 'Transferência';
     if (/saque|dinheiro|especie/.test(norm)) return 'Dinheiro';
     if (trnType === 'CREDIT') return 'Transferência';
     return 'Débito';
@@ -3477,19 +3542,28 @@ window.FinApp = window.FinApp || {};
 
   function isInternalMovementDesc(normDesc, isCard) {
     if (isCard) {
-      // Na fatura do cartão, "Pagamento recebido" / "Pagamento efetuado" é o pagamento da fatura anterior, NÃO receita!
-      if (/pagamento\s*(recebido|efetuado|da\s*fatura|em\s*\d)|pgto\s*fatura|credito\s*pagamento/.test(normDesc)) {
-        return { kind: 'card_bill_payment', title: 'Pagamento de fatura (não é receita)', reason: 'Esta linha representa o pagamento da fatura do cartão. Marcada como transferência interna para não inflar suas receitas nem duplicar gastos.' };
+      if (/pagamento\s*(recebido|efetuado|da\s*fatura|em\s*\d)|pgto\s*fatura|credito\s*pagamento|pagto\s*de\s*fatura/.test(normDesc)) {
+        return {
+          kind: 'card_bill_payment',
+          title: 'Pagamento de fatura no cartão (não é receita)',
+          reason: 'Esta linha representa o pagamento da fatura anterior dentro do extrato do cartão. Mantida em quarentena como transferência interna para não inflar suas receitas.'
+        };
       }
       return null;
     }
-    // No extrato bancário: pagamento de fatura de cartão
-    if (/(pag(a?mento|to)?\s*(de\s*|da\s*)?fatura|pgto\s*fatura|fatura\s*(cartao|nubank|itau|xp|inter|bradesco|santander|visa|master|c6)|itaucard|bradesco\s*cartoes|credicard|pagamento\s*cartao)/.test(normDesc)) {
-      return { kind: 'card_bill_payment', title: 'Pagamento de Fatura de Cartão no extrato', reason: 'Este débito no extrato é o pagamento da fatura do cartão. Marcado como transferência interna para não somar duas vezes com as compras do cartão.' };
+    if (/(pag(a?mento|to)?\s*(de\s*|da\s*)?fatura|pgto\s*fatura|fatura\s*(cartao|nubank|itau|xp|inter|bradesco|santander|visa|master|c6)|itaucard|bradesco\s*cartoes|credicard|pagamento\s*cartao|debito\s*automatico\s*fatura)/.test(normDesc)) {
+      return {
+        kind: 'card_bill_payment',
+        title: 'Pagamento de Fatura de Cartão no extrato',
+        reason: 'Este débito na conta corresponde ao pagamento da fatura do cartão. Como as compras do cartão são importadas na fatura, mantemos em quarentena para evitar dupla contagem.'
+      };
     }
-    // Movimentações internas entre contas próprias / Caixinha / RDB / Poupança
-    if (/(aplicacao\s*rdb|resgate\s*rdb|dinheiro\s*guardado|resgate\s*caixinha|aplicacao\s*caixinha|guardar\s*dinheiro|resgatar\s*dinheiro|transferencia\s*entre\s*contas|mesma\s*titularidade)/.test(normDesc)) {
-      return { kind: 'internal_transfer', title: 'Movimentação interna / Caixinha / RDB', reason: 'Transferência entre contas próprias ou aplicação/resgate interno. Não soma como gasto nem como receita.' };
+    if (/(aplicacao\s*(rdb|cdb|lci|lca)|resgate\s*(rdb|cdb|lci|lca)|dinheiro\s*guardado|resgate\s*caixinha|aplicacao\s*caixinha|guardar\s*dinheiro|resgatar\s*dinheiro|meu\s*porquinho|cofrinho|transferencia\s*entre\s*contas|mesma\s*titularidade)/.test(normDesc)) {
+      return {
+        kind: 'internal_transfer',
+        title: 'Movimentação interna (Caixinha / RDB / CDB / Porquinho)',
+        reason: 'Aplicação, resgate ou transferência entre contas próprias. Não representa gasto real nem receita nova.'
+      };
     }
     return null;
   }
@@ -3498,16 +3572,13 @@ window.FinApp = window.FinApp || {};
     const nDesc = U.normalizeText(desc);
 
     if (isCard) {
-      // Em fatura de cartão: estorno/cashback é crédito (reduz gasto / entrada), compras são despesa
-      if (/estorno|cashback|credito na fatura|desconto na fatura|reembolso/.test(nDesc)) return 'income';
+      if (/estorno|cashback|credito\s*na\s*fatura|desconto\s*na\s*fatura|reembolso|devolucao/.test(nDesc)) return 'income';
       if (signedVal < 0 && !/iof|juros|multa|anuidade/.test(nDesc)) return 'income';
       return 'expense';
     }
 
-    // Regras explícitas de ENTRADA (Receita / Verde) em extratos bancários
-    const incomeRe = /(pix\s*recebid|transferencia\s*recebid|transf\.?\s*recebid|recebid[oa]\s*(pelo\s*pix|via\s*pix|de\b)|recebimento|credito\s*em\s*conta|deposito|salario|folha\s*de\s*pag|pro\s*labore|reembolso|estorno|cashback|rendimento|dividendo|\bjcp\b|ted\s*recebid|doc\s*recebid|valor\s*recebid|entrada\s*pix)/;
-    // Regras explícitas de SAÍDA (Despesa / Vermelho) em extratos bancários
-    const expenseRe = /(pix\s*enviad|transferencia\s*enviad|transf\.?\s*enviad|enviad[oa]\s*(pelo\s*pix|via\s*pix|para\b)|compra\s*(no\s*)?(debito|credito|cartao)|pag(a?mento|to)?\s*(de\s*)?(boleto|conta|pix|fatura)|debito\s*automatico|saque|tarifa|\biof\b|anuidade|ted\s*enviad|doc\s*enviad)/;
+    const incomeRe = /(pix\s*recebid|transferencia\s*recebid|transf\.?\s*recebid|recebid[oa]\s*(pelo\s*pix|via\s*pix|de\b)|recebimento|credito\s*em\s*conta|deposito|salario|folha\s*de\s*pag|pro\s*labore|reembolso|estorno|cashback|rendimento|dividendo|\bjcp\b|ted\s*recebid|doc\s*recebid|valor\s*recebid|entrada\s*pix|devolucao\s*pix)/;
+    const expenseRe = /(pix\s*enviad|transferencia\s*enviad|transf\.?\s*enviad|enviad[oa]\s*(pelo\s*pix|via\s*pix|para\b)|compra\s*(no\s*)?(debito|credito|cartao)|pag(a?mento|to)?\s*(de\s*)?(boleto|conta|pix|fatura|tributo|darf)|debito\s*automatico|saque|tarifa|\biof\b|anuidade|ted\s*enviad|doc\s*enviad|recarga\s*de\s*celular)/;
 
     if (incomeRe.test(nDesc)) return 'income';
     if (expenseRe.test(nDesc)) return 'expense';
@@ -3515,19 +3586,18 @@ window.FinApp = window.FinApp || {};
     if (dcFlag === 'C') return 'income';
     if (dcFlag === 'D') return 'expense';
     if (signedVal < 0) return 'expense';
-    if (signedVal > 0 && /\+/.test(String(signedVal))) return 'income';
-    return signedVal < 0 ? 'expense' : 'income';
+    return 'income';
   }
 
   function buildDraftItem(raw, state, sourceMeta = {}) {
     const type = raw.type || (raw.amount < 0 ? 'expense' : 'income');
     const amount = Math.round(Math.abs(Number(raw.amount) || 0) * 100) / 100;
-    const date = U.parseAnyDateToISO(raw.date);
-    const dueDate = raw.dueDate ? U.parseAnyDateToISO(raw.dueDate) : date;
-    const description = (raw.description || 'Lançamento Importado').trim();
+    const date = U.parseAnyDateToISO(raw.date, raw.fallbackYear);
+    const dueDate = raw.dueDate ? U.parseAnyDateToISO(raw.dueDate, raw.fallbackYear) : date;
+    const description = String(raw.description || 'Lançamento Importado').replace(/\s+/g, ' ').trim();
     const isCard = Boolean(raw.isCard);
     const paymentMethod = raw.paymentMethod || detectPaymentMethod(description, isCard, raw.trnType);
-    const accountId = raw.accountId || resolveAccountId(raw.bankHint || sourceMeta.fileName || description, isCard, state);
+    const accountId = raw.accountId || resolveAccountId(raw.bankHint || sourceMeta.bankProfile || sourceMeta.fileName || description, isCard, state);
 
     const suggested = App.Defaults.suggestCategory(description, type, state.categories, state.settings.customRules);
     const categoryId = raw.categoryId || suggested.categoryId;
@@ -3540,8 +3610,9 @@ window.FinApp = window.FinApp || {};
     return {
       draftId: U.uid('imp'),
       selected: true,
-      action: 'import', // 'import' | 'link_existing' | 'mark_internal' | 'skip'
+      action: 'import', // 'import' | 'quarantine' | 'link_existing' | 'mark_internal' | 'skip' | 'auto_excluded'
       sourceFile: sourceMeta.fileName || 'Arquivo',
+      detectedProfile: sourceMeta.profileLabel || '',
       previewImage: sourceMeta.previewImage || null,
       extractedSnippet: sourceMeta.snippet || '',
       type,
@@ -3562,7 +3633,8 @@ window.FinApp = window.FinApp || {};
       installmentTotal: inst ? inst.installmentTotal : null,
       notes: raw.notes || `Importado de ${sourceMeta.fileName || 'arquivo'}`,
       fitId: raw.fitId || null,
-      duplicateInfo: null
+      duplicateInfo: null,
+      quarantineReason: null
     };
   }
 
@@ -3588,10 +3660,9 @@ window.FinApp = window.FinApp || {};
       const memo = getTag('MEMO') || getTag('NAME') || 'Movimentação Bancária';
       const fitId = getTag('FITID');
 
-      // Em fatura OFX alguns bancos colocam despesas positivas e pagamentos negativos
-      let type = amt < 0 ? 'expense' : 'income';
-      if (trnType === 'DEBIT' && amt > 0) type = 'expense';
-      if (isCard && amt > 0 && !/pagamento|estorno|credito/i.test(memo)) type = 'expense';
+      let signedAmt = amt;
+      if (trnType === 'DEBIT' && amt > 0) signedAmt = -amt;
+      const type = classifyDirection(memo, signedAmt, trnType === 'CREDIT' ? 'C' : (trnType === 'DEBIT' ? 'D' : ''), isCard);
 
       items.push(buildDraftItem({
         type,
@@ -3602,7 +3673,7 @@ window.FinApp = window.FinApp || {};
         isCard,
         trnType,
         fitId
-      }, state, { fileName }));
+      }, state, { fileName, profileLabel: `OFX (${bankHint})` }));
     }
     return items;
   }
@@ -3637,16 +3708,14 @@ window.FinApp = window.FinApp || {};
     const lines = clean.split(/\r?\n/).filter(l => l.trim().length > 0);
     if (lines.length < 2) return [];
 
-    // Detecta separador
     const first = lines[0];
     const semiCount = (first.match(/;/g) || []).length;
     const commaCount = (first.match(/,/g) || []).length;
     const tabCount = (first.match(/\t/g) || []).length;
     const sep = semiCount >= commaCount && semiCount >= tabCount ? ';' : (tabCount > commaCount ? '\t' : ',');
 
-    // Encontra a linha de cabeçalho (alguns bancos têm 1-3 linhas de metadados no topo)
     let headerIdx = 0;
-    for (let i = 0; i < Math.min(lines.length, 6); i++) {
+    for (let i = 0; i < Math.min(lines.length, 8); i++) {
       const norm = U.normalizeText(lines[i]);
       if ((norm.includes('data') || norm.includes('date')) && (norm.includes('valor') || norm.includes('amount') || norm.includes('total') || norm.includes('debito'))) {
         headerIdx = i;
@@ -3690,7 +3759,7 @@ window.FinApp = window.FinApp || {};
       }
       if (!signedAmt) continue;
 
-      let type = classifyDirection(rawDesc, signedAmt, '', isCard);
+      const type = classifyDirection(rawDesc, signedAmt, '', isCard);
 
       items.push(buildDraftItem({
         type,
@@ -3701,18 +3770,17 @@ window.FinApp = window.FinApp || {};
         paymentMethod: iPay >= 0 && cols[iPay] ? cols[iPay] : undefined,
         bankHint: (iAcc >= 0 && cols[iAcc]) ? cols[iAcc] : fileName,
         isCard
-      }, state, { fileName }));
+      }, state, { fileName, profileLabel: isCard ? 'Fatura CSV' : 'Extrato CSV' }));
     }
     return items;
   }
 
-  /* ------------------ 3. EXTRATOR DE TEXTO DE BOLETOS / CONTAS / EXTRATOS PDF/OCR ------------------ */
+  /* ------------------ 3. PARSERS ESPECIALISTAS DE PDF: NUBANK & BANCO INTER ------------------ */
   function parseFebrabanDueDate(factorStr) {
     const factor = parseInt(factorStr, 10);
     if (!factor || factor < 1000 || factor > 9999) return null;
     const nowYear = new Date().getFullYear();
 
-    // Tenta primeiro o ciclo novo FEBRABAN (base 22/02/2025 = fator 1000)
     const baseNew = new Date(Date.UTC(2025, 1, 22));
     baseNew.setUTCDate(baseNew.getUTCDate() + (factor - 1000));
     const yNew = baseNew.getUTCFullYear();
@@ -3720,100 +3788,328 @@ window.FinApp = window.FinApp || {};
       return baseNew.toISOString().slice(0, 10);
     }
 
-    // Fallback para boletos antigos emitidos antes de 22/02/2025 (base 07/10/1997)
     const baseOld = new Date(Date.UTC(1997, 9, 7));
     baseOld.setUTCDate(baseOld.getUTCDate() + factor);
     const yOld = baseOld.getUTCFullYear();
     if (yOld >= nowYear - 5 && yOld <= nowYear + 1) {
       return baseOld.toISOString().slice(0, 10);
     }
-
-    // Rejeita qualquer fator que gere datas absurdas (ex.: 2040/2041)
     return null;
   }
 
-  function extractFromUnstructuredText(text, fileName, state, previewImage = null) {
+  function extractDocYearAndMonth(fullText) {
+    const curYear = new Date().getFullYear();
+    let docYear = curYear;
+    let docDueMonth = null;
+
+    // 1) "Vencimento: 10/12/2026" ou "Vencimento: 10 DEZ 2026"
+    const mNum = fullText.match(/(?:vencimento|vence\s*em|fechamento|emissao|periodo)[^\d\n]{0,30}(\d{2})\/(\d{2})\/(20\d{2})/i);
+    if (mNum) {
+      const y = Number(mNum[3]);
+      if (y >= 2015 && y <= curYear + 2) {
+        docYear = y;
+        docDueMonth = Number(mNum[2]);
+      }
+      return { docYear, docDueMonth };
+    }
+
+    const mText = fullText.match(new RegExp(`(?:vencimento|fatura|extrato|movimentacoes|periodo|de)[^\\n]{0,35}(\\d{1,2})\\s+(?:de\\s+)?(${MONTH_PT_RE})\\s+(?:de\\s+)?(20\\d{2})`, 'i'));
+    if (mText) {
+      const iso = U.parseAnyDateToISO(`${mText[1]} ${mText[2]} ${mText[3]}`);
+      docYear = Number(iso.slice(0, 4));
+      docDueMonth = Number(iso.slice(5, 7));
+      return { docYear, docDueMonth };
+    }
+
+    const anyYear = fullText.match(/\b(20[123]\d)\b/);
+    if (anyYear) {
+      const y = Number(anyYear[1]);
+      if (y >= 2018 && y <= curYear + 1) docYear = y;
+    }
+    return { docYear, docDueMonth };
+  }
+
+  function detectDocumentProfile(normFull, fileName) {
+    const probe = `${normFull} ${U.normalizeText(fileName)}`;
+    const isNubank = /nu\s*pagamentos|nubank|ouvidoria@nubank|meajuda@nubank|nu\s*financeira/.test(probe);
+    const isInter = /banco\s*inter|inter\s*s\.?a|bancointer|inter\s*pagamentos|conta\s*digital\s*inter/.test(probe);
+
+    const isAccountStmt = /extrato\s*(de\s*conta|bancario|da\s*conta|mensal|de\s*movimentacoes)|total\s*de\s*entradas|total\s*de\s*saidas|saldo\s*inicial|saldo\s*final\s*do\s*periodo|transferencia\s*recebida\s*pelo\s*pix|saldo\s*por\s*transacao/.test(probe);
+    const isCardInvoice = /fatura|cartao\s*de\s*credito|transacoes\s*de\s*\d{2}|pagamento\s*minimo|limite\s*total|limite\s*disponivel|encargos\s*rotativos/.test(probe) && !isAccountStmt;
+
+    if (isNubank && isAccountStmt) return { id: 'nubank_account', bank: 'Nubank', isCard: false, label: 'Extrato Conta Nubank' };
+    if (isNubank && isCardInvoice) return { id: 'nubank_card', bank: 'Nubank', isCard: true, label: 'Fatura Cartão Nubank' };
+    if (isInter && isCardInvoice) return { id: 'inter_card', bank: 'Inter', isCard: true, label: 'Fatura Cartão Banco Inter' };
+    if (isInter && isAccountStmt) return { id: 'inter_account', bank: 'Inter', isCard: false, label: 'Extrato Conta Banco Inter' };
+    if (isNubank) return { id: 'nubank_account', bank: 'Nubank', isCard: false, label: 'Documento Nubank' };
+    if (isInter) return { id: 'inter_account', bank: 'Inter', isCard: false, label: 'Documento Banco Inter' };
+    if (isCardInvoice) return { id: 'generic_card', bank: fileName, isCard: true, label: 'Fatura Cartão PDF' };
+    return { id: 'generic_account', bank: fileName, isCard: false, label: 'Extrato / Documento PDF' };
+  }
+
+  function extractAllMoneyTokens(line) {
+    const regex = /([+\-–−]?\s*(?:R\$\s*)?\d{1,3}(?:\.\d{3})*,\d{2})/g;
+    const out = [];
+    let m;
+    while ((m = regex.exec(line)) !== null) {
+      const raw = m[1];
+      const val = U.parseMoneyBR(raw.replace(/[–−]/g, '-'));
+      if (val !== 0) out.push({ raw, val, index: m.index });
+    }
+    return out;
+  }
+
+  /* --- 3A. Extrator Especialista: Extrato Conta Nubank (multi-linha com blocos de data) --- */
+  function parseNubankAccountText(lines, docYear, fileName, state, previewImage, fullText) {
     const items = [];
+    let currentDate = null;
+
+    const dateHeaderRe = new RegExp(`^(\\d{1,2}\\s+${MONTH_PT_RE}\\s+20\\d{2}|\\d{2}\\/\\d{2}\\/20\\d{2})\\b`, 'i');
+    const ignoreLineRe = /^(total\s*de\s*(entradas|saidas)|saldo\s*(inicial|final|anterior|atual)|rendimento\s*(liquido|bruto)|movimentacoes|valores\s*em\s*r\$|tem\s*alguma\s*duvida|ouvidoria|atendimento|nu\s*pagamentos|cpf|agencia|conta|pagina\s*\d|extrato\s*gerado)/i;
+
+    const txTitleRe = /^(transferencia\s*(recebida|enviada)|pix\s*(recebido|enviado)|compra\s*no\s*debito|pagamento\s*de\s*(fatura|boleto|conta|tributo)|pagto\s*boleto|aplicacao\s*(rdb|caixinha)|resgate\s*(rdb|caixinha)|dinheiro\s*(guardado|resgatado)|deposito|estorno|reembolso|recarga\s*de\s*celular|saque|debito\s*automatico|ted\s*(recebida|enviada)|valor\s*adicionado)/i;
+
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      const norm = U.normalizeText(line);
+
+      // Atualiza data corrente se a linha começa com uma data (ex: "05 DEZ 2026 Total de entradas +3.000,00")
+      const dm = line.match(dateHeaderRe);
+      if (dm) {
+        currentDate = U.parseAnyDateToISO(dm[1], docYear);
+        const remainder = line.slice(dm[0].length).trim();
+        if (!remainder || ignoreLineRe.test(U.normalizeText(remainder))) continue;
+        // Se a própria linha da data já contém uma transação (ex: "05 DEZ 2026 Compra no débito Mercado 85,00")
+        const tokens = extractAllMoneyTokens(remainder);
+        if (tokens.length >= 1) {
+          const descOnly = remainder.slice(0, tokens[0].index).trim();
+          if (descOnly.length >= 3 && !ignoreLineRe.test(U.normalizeText(descOnly))) {
+            const type = classifyDirection(descOnly, tokens[0].val, '', false);
+            items.push(buildDraftItem({
+              type,
+              description: descOnly,
+              amount: Math.abs(tokens[0].val),
+              date: currentDate,
+              bankHint: 'Nubank',
+              isCard: false
+            }, state, { fileName, profileLabel: 'Extrato Conta Nubank', previewImage }));
+          }
+        }
+        continue;
+      }
+
+      if (!currentDate || ignoreLineRe.test(norm)) continue;
+
+      // Caso 1: Linha é um título de movimentação Nubank (ex: "Transferência recebida pelo Pix")
+      if (txTitleRe.test(norm)) {
+        let title = line.trim();
+        let counterparty = '';
+        let amountToken = null;
+
+        const sameLineMoney = extractAllMoneyTokens(line);
+        if (sameLineMoney.length >= 1) {
+          amountToken = sameLineMoney[0];
+          title = line.slice(0, amountToken.index).trim();
+        }
+
+        // Olha até 3 linhas abaixo para capturar contraparte (ex: "JOAO DA SILVA - CPF...") e o valor
+        let advance = 0;
+        for (let k = 1; k <= 3 && (i + k) < lines.length; k++) {
+          const nextL = lines[i + k];
+          const nextNorm = U.normalizeText(nextL);
+          if (dateHeaderRe.test(nextL) || txTitleRe.test(nextNorm) || ignoreLineRe.test(nextNorm)) break;
+
+          const nextMoney = extractAllMoneyTokens(nextL);
+          if (nextMoney.length >= 1 && !amountToken) {
+            amountToken = nextMoney[0];
+            const beforeVal = nextL.slice(0, amountToken.index).trim();
+            if (beforeVal && !counterparty) counterparty = beforeVal;
+            advance = k;
+            break;
+          } else if (!counterparty && nextL.length >= 2) {
+            counterparty = nextL.split(/\s+-\s+•••|\s+-\s+\d{3}\./)[0].trim();
+            advance = k;
+          }
+        }
+
+        if (amountToken) {
+          i += advance;
+          const fullDesc = counterparty ? `${title} — ${counterparty}` : title;
+          const type = classifyDirection(fullDesc, amountToken.val, '', false);
+          items.push(buildDraftItem({
+            type,
+            description: fullDesc,
+            amount: Math.abs(amountToken.val),
+            date: currentDate,
+            bankHint: 'Nubank',
+            isCard: false
+          }, state, { fileName, profileLabel: 'Extrato Conta Nubank', previewImage }));
+        }
+      }
+    }
+
+    return items;
+  }
+
+  /* --- 3B. Extrator Especialista: Fatura Cartão Nubank & Banco Inter --- */
+  function parseCardInvoiceText(lines, docYear, docDueMonth, profile, fileName, state, previewImage) {
+    const items = [];
+    const dateStartRe = new RegExp(`^(\\d{1,2}\\/\\d{1,2}(?:\\/\\d{2,4})?|\\d{1,2}\\s+${MONTH_PT_RE}(?:\\s+\\d{2,4})?)\\s+(.+)$`, 'i');
+    const ignoreDescRe = /^(saldo\s*(anterior|atual|final)|total\s*(da\s*fatura|a\s*pagar|de\s*compras|em\s*reais|internacional|nacional)|pagamento\s*minimo|limite\s*(disponivel|total|de\s*credito)|valor\s*total|resumo\s*da\s*fatura|subtotal|fatura\s*anterior|proxima\s*fatura)/i;
+
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      const dm = line.match(dateStartRe);
+      if (!dm) continue;
+
+      const dtRaw = dm[1].trim();
+      let rest = dm[2].trim();
+
+      // Remove máscara de final do cartão Nubank/Inter ("•••• 1234", "**** 1234", "Final 1234")
+      rest = rest.replace(/^(?:[•*●xX]{3,4}\s*\d{4}|final\s*\d{4})\s+/i, '').trim();
+
+      let moneyTokens = extractAllMoneyTokens(rest);
+      // Se o valor quebrou para a próxima linha, captura na linha seguinte
+      if (!moneyTokens.length && i + 1 < lines.length) {
+        const nextMoney = extractAllMoneyTokens(lines[i + 1]);
+        if (nextMoney.length === 1 && lines[i + 1].trim().length <= 22) {
+          moneyTokens = nextMoney;
+          i++;
+        }
+      }
+      if (!moneyTokens.length) continue;
+
+      // Na fatura de cartão, o valor da compra em R$ é o último valor da linha (caso tenha USD antes)
+      const valToken = moneyTokens[moneyTokens.length - 1];
+      let desc = rest.slice(0, valToken.index).replace(/\s+/g, ' ').trim();
+      if (!desc) desc = rest.replace(valToken.raw, '').trim();
+      // Remove eventual "USD 12,00" que antecede o valor em R$
+      desc = desc.replace(/\bUSD\s*[\d.,]+\s*$/i, '').trim();
+
+      const nDesc = U.normalizeText(desc);
+      if (desc.length < 2 || ignoreDescRe.test(nDesc)) continue;
+
+      let isoDate = U.parseAnyDateToISO(dtRaw, docYear);
+      // Ajuste de virada de ano (fatura vence em Jan/Fev e compra foi em Nov/Dez)
+      if (!/20\d{2}/.test(dtRaw) && docDueMonth && docDueMonth <= 2) {
+        const txMon = Number(isoDate.slice(5, 7));
+        if (txMon >= 10) isoDate = `${docYear - 1}${isoDate.slice(4)}`;
+      }
+
+      const type = classifyDirection(desc, valToken.val, '', true);
+      items.push(buildDraftItem({
+        type,
+        description: desc,
+        amount: Math.abs(valToken.val),
+        date: isoDate,
+        bankHint: profile.bank,
+        isCard: true
+      }, state, { fileName, profileLabel: profile.label, previewImage }));
+    }
+
+    return items;
+  }
+
+  /* --- 3C. Extrator Especialista: Extrato Conta Inter & Genérico (suporta 2 colunas: Valor + Saldo!) --- */
+  function parseBankAccountGenericText(lines, docYear, profile, fileName, state, previewImage) {
+    const items = [];
+    let currentDate = null;
+
+    const dateBlockRe = new RegExp(`^(\\d{1,2}\\s+(?:de\\s+)?${MONTH_PT_RE}\\s+(?:de\\s+)?20\\d{2}|\\d{2}\\/\\d{2}\\/20\\d{2})\\s*$`, 'i');
+    const datePrefixRe = new RegExp(`^(\\d{1,2}\\/\\d{1,2}(?:\\/\\d{2,4})?|\\d{1,2}\\s+${MONTH_PT_RE}(?:\\s+\\d{2,4})?)\\s+(.+)$`, 'i');
+    const ignoreDescRe = /^(saldo\s*(anterior|atual|final|do\s*dia|inicial|disponivel|bloqueado)|total\s*(de\s*entradas|de\s*saidas|geral)|extrato\s*de|periodo|agencia|conta\s*corrente|cpf|cnpj|pagina\s*\d)/i;
+
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+
+      // Cabeçalho isolado de data (ex.: "05 de dezembro de 2026" no extrato do Banco Inter)
+      if (dateBlockRe.test(line)) {
+        currentDate = U.parseAnyDateToISO(line, docYear);
+        continue;
+      }
+
+      let dtIso = currentDate;
+      let body = line;
+      const pm = line.match(datePrefixRe);
+      if (pm) {
+        dtIso = U.parseAnyDateToISO(pm[1], docYear);
+        currentDate = dtIso;
+        body = pm[2].trim();
+      }
+      if (!dtIso) continue;
+
+      const moneyTokens = extractAllMoneyTokens(body);
+      if (!moneyTokens.length) continue;
+
+      // CRÍTICO: Em extratos bancários com 2 colunas finais ([Valor] [Saldo]), o VALOR DA TRANSAÇÃO é o PENÚLTIMO (tokens[length - 2])!
+      const valToken = moneyTokens.length >= 2 ? moneyTokens[moneyTokens.length - 2] : moneyTokens[0];
+      const desc = body.slice(0, valToken.index).replace(/\s+/g, ' ').trim();
+      const nDesc = U.normalizeText(desc);
+
+      if (desc.length < 3 || ignoreDescRe.test(nDesc)) continue;
+
+      // Verifica se há marcador explícito D/C logo após o valor
+      const afterVal = body.slice(valToken.index + valToken.raw.length).trim();
+      const dcMatch = afterVal.match(/^([DC])\b/i);
+      const dcFlag = dcMatch ? dcMatch[1].toUpperCase() : '';
+
+      let type = classifyDirection(desc, valToken.val, dcFlag, false);
+      // Se veio positivo sem '+', sem 'C' e sem palavra-chave de entrada, assume saída
+      if (valToken.val > 0 && !dcFlag && !valToken.raw.trim().startsWith('+')) {
+        const hasIncomeWord = /(pix\s*recebid|transferencia\s*recebid|transf\.?\s*recebid|recebid|credito|deposito|salario|reembolso|estorno|rendimento|dividendo|cashback|ted\s*recebid|doc\s*recebid)/.test(nDesc);
+        if (!hasIncomeWord) type = 'expense';
+      }
+
+      items.push(buildDraftItem({
+        type,
+        description: desc,
+        amount: Math.abs(valToken.val),
+        date: dtIso,
+        bankHint: profile.bank,
+        isCard: false
+      }, state, { fileName, profileLabel: profile.label, previewImage }));
+    }
+
+    return items;
+  }
+
+  function extractFromUnstructuredText(text, fileName, state, previewImage = null) {
     const lines = String(text || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
     const fullText = lines.join('\n');
     const normFull = U.normalizeText(fullText);
 
-    // Descobre o ano/mês de referência do documento (pelo vencimento, emissão ou cabeçalho)
-    const curYear = new Date().getFullYear();
-    let docYear = curYear;
-    let docDueMonth = null;
-    const refDateMatch = fullText.match(/(?:vencimento|vence\s*em|fatura\s*de|emissao|fechamento)[^\d\n]{0,24}(\d{2}\/\d{2}\/(20\d{2}))/i) ||
-      fullText.match(/\b\d{2}\/\d{2}\/(20\d{2})\b/);
-    if (refDateMatch) {
-      const yFound = Number(refDateMatch[2] || refDateMatch[1]);
-      if (yFound >= 2015 && yFound <= curYear + 2) docYear = yFound;
-      const mParts = (refDateMatch[1] || '').match(/(\d{2})\/(\d{2})\/(20\d{2})/);
-      if (mParts) docDueMonth = Number(mParts[2]);
-    }
+    const { docYear, docDueMonth } = extractDocYearAndMonth(fullText);
+    const profile = detectDocumentProfile(normFull, fileName);
 
-    const isCardDoc = /fatura|cartao\s*de\s*credito|mastercard|visa|elo|limite\s*disponivel|pagamento\s*minimo/.test(normFull + ' ' + U.normalizeText(fileName)) &&
-      !/extrato\s*(de\s*conta|bancario|da\s*conta|mensal\s*da\s*conta)/.test(normFull + ' ' + U.normalizeText(fileName));
+    let extracted = [];
 
-    // A) Extrato ou fatura de cartão com múltiplas linhas:
-    // Suporta "DD/MM(/AAAA) Descrição Valor" E "DD MMM Descrição Valor" (Nubank, Inter, C6, XP)
-    const lineRegex = /^(?:.*?)\b(\d{2}\/\d{2}(?:\/\d{2,4})?|\d{2}\s+(?:JAN|FEV|MAR|ABR|MAI|JUN|JUL|AGO|SET|OUT|NOV|DEZ)(?:\s+\d{2,4})?)\s+(.{3,110}?)\s+([+\-–−]?\s*(?:R\$\s*)?\d{1,3}(?:\.\d{3})*,\d{2})\s*([DC])?\s*$/i;
-    const multiMatches = [];
-
-    for (const line of lines) {
-      const m = line.match(lineRegex);
-      if (m) {
-        let dtRaw = m[1].trim();
-        let isoDate = U.parseAnyDateToISO(dtRaw, docYear);
-        // Se a fatura vence em Jan/2027 mas a compra é de Nov/Dez sem ano explícito, ajusta para 2026
-        if (!/\d{4}/.test(dtRaw) && docDueMonth && docDueMonth <= 2) {
-          const txMon = Number(isoDate.slice(5, 7));
-          if (txMon >= 11) {
-            isoDate = `${docYear - 1}${isoDate.slice(4)}`;
-          }
-        }
-        const desc = m[2].replace(/\s+/g, ' ').trim();
-        const rawValStr = m[3].replace(/[–−]/g, '-');
-        const val = U.parseMoneyBR(rawValStr);
-        const dc = (m[4] || '').toUpperCase();
-        const nDesc = U.normalizeText(desc);
-        if (/saldo\s*(anterior|atual|final|do\s*dia|inicial)|total\s*(da\s*fatura|a\s*pagar|de\s*entradas|de\s*saidas)|pagamento\s*minimo|limite\s*(disponivel|total)|valor\s*total/.test(nDesc)) continue;
-        if (!val) continue;
-
-        let type = classifyDirection(desc, val, dc, isCardDoc);
-        // Se em extrato PDF (não-cartão) o valor veio positivo sem sinal e sem palavra-chave clara de entrada/saída:
-        // mantém expense apenas se parecer estabelecimento comercial sem sinal '+', mas se tiver '+' é income
-        if (!isCardDoc && val > 0 && !dc && !rawValStr.trim().startsWith('+')) {
-          const explicitIncome = /(pix\s*recebid|transferencia\s*recebid|transf\.?\s*recebid|recebid|credito|deposito|salario|reembolso|estorno|rendimento|dividendo|cashback|ted\s*recebid|doc\s*recebid)/.test(nDesc);
-          if (!explicitIncome) type = 'expense';
-        }
-        multiMatches.push({ date: isoDate, description: desc, amount: Math.abs(val), type });
+    if (profile.id === 'nubank_account') {
+      extracted = parseNubankAccountText(lines, docYear, fileName, state, previewImage, fullText);
+      if (extracted.length < 2) {
+        const fallback = parseBankAccountGenericText(lines, docYear, profile, fileName, state, previewImage);
+        if (fallback.length > extracted.length) extracted = fallback;
       }
+    } else if (profile.isCard) {
+      extracted = parseCardInvoiceText(lines, docYear, docDueMonth, profile, fileName, state, previewImage);
+    } else {
+      extracted = parseBankAccountGenericText(lines, docYear, profile, fileName, state, previewImage);
     }
 
-    if (multiMatches.length >= 2) {
-      for (const mm of multiMatches) {
-        items.push(buildDraftItem({
-          ...mm,
-          isCard: isCardDoc,
-          bankHint: fileName + ' ' + fullText.slice(0, 160)
-        }, state, { fileName, previewImage, snippet: fullText.slice(0, 260) }));
-      }
-      return items;
+    if (extracted.length >= 1) {
+      return extracted;
     }
 
-    // B) Trata como Boleto ou Conta de Consumo (Energia, Água, Internet, Condomínio, Aluguel)
+    // Fallback: Boleto ou Conta de Consumo única (Energia, Água, Internet, Condomínio, Aluguel)
     let amount = 0;
     let dueDate = null;
     let emissionDate = null;
 
-    // 1º Prioridade: Data de vencimento explícita escrita no boleto/fatura
     const dueMatch = fullText.match(/(?:vencimento|vence\s*em|data\s*de\s*vencimento)[^\d\n]{0,22}(\d{2}\/\d{2}\/\d{2,4})/i);
     if (dueMatch) dueDate = U.parseAnyDateToISO(dueMatch[1], docYear);
 
     const emissMatch = fullText.match(/(?:emissao|data\s*do\s*documento|leitura)[^\d\n]{0,22}(\d{2}\/\d{2}\/\d{2,4})/i);
     if (emissMatch) emissionDate = U.parseAnyDateToISO(emissMatch[1], docYear);
 
-    // 2º Linha digitável bancária APENAS no formato estruturado real de 5 campos (nunca concatenando números aleatórios!)
     const formattedBarcode = fullText.match(/\b(\d{5})[.\s]?(\d{5})\s+(\d{5})[.\s]?(\d{6})\s+(\d{5})[.\s]?(\d{6})\s+(\d)\s+(\d{4})(\d{10})\b/);
     if (formattedBarcode) {
       const dueFromCode = parseFebrabanDueDate(formattedBarcode[8]);
@@ -3822,7 +4118,6 @@ window.FinApp = window.FinApp || {};
       if (valFromCode > 0 && valFromCode < 1000000) amount = valFromCode;
     }
 
-    // Valor explícito próximo a "Valor a pagar / Total a pagar / Valor do documento / R$"
     const valPatterns = [
       /(?:valor\s*(?:a\s*pagar|do\s*documento|cobrado|total)|total\s*(?:a\s*pagar|da\s*fatura|geral))[^\d\n]{0,24}(?:R\$\s*)?(\d{1,3}(?:\.\d{3})*,\d{2})/i,
       /R\$\s*(\d{1,3}(?:\.\d{3})*,\d{2})/i
@@ -3835,13 +4130,11 @@ window.FinApp = window.FinApp || {};
       }
     }
 
-    // Se ainda não achou data, pega primeira DD/MM/AAAA válida do texto
     if (!dueDate) {
       const anyDate = fullText.match(/\b(\d{2}\/\d{2}\/20\d{2})\b/);
       if (anyDate) dueDate = U.parseAnyDateToISO(anyDate[1], docYear);
     }
 
-    // Identifica concessionária / beneficiário
     const vendors = [
       { re: /enel|eletropaulo/i, label: 'Energia Elétrica — Enel', cat: 'consumo', sub: 'Energia Elétrica' },
       { re: /cemig/i, label: 'Energia Elétrica — Cemig', cat: 'consumo', sub: 'Energia Elétrica' },
@@ -3870,7 +4163,7 @@ window.FinApp = window.FinApp || {};
       }
     }
 
-    items.push(buildDraftItem({
+    return [buildDraftItem({
       type: 'expense',
       description: desc,
       amount: amount || 0,
@@ -3881,13 +4174,11 @@ window.FinApp = window.FinApp || {};
       status: (dueDate && dueDate > U.todayISO()) ? 'pending' : 'paid',
       categoryId: catId,
       subcategory: subcat,
-      bankHint: fileName
-    }, state, { fileName, previewImage, snippet: fullText.slice(0, 320) }));
-
-    return items;
+      bankHint: profile.bank
+    }, state, { fileName, profileLabel: 'Boleto / Conta', previewImage, snippet: fullText.slice(0, 320) })];
   }
 
-  /* ------------------ 4. CARREGAMENTO SOB DEMANDA (PDF.js / Tesseract.js) + FALLBACK NATIVO ------------------ */
+  /* ------------------ 4. LEITURA DE PDF (COM ORDENAÇÃO GEOMÉTRICA Y/X) & OCR ------------------ */
   function loadExternalScript(src) {
     return new Promise((resolve, reject) => {
       if (document.querySelector(`script[src="${src}"]`)) return resolve(true);
@@ -3903,14 +4194,13 @@ window.FinApp = window.FinApp || {};
   async function extractTextFromPDFNativeFallback(arrayBuffer) {
     const bytes = new Uint8Array(arrayBuffer);
     const latin = new TextDecoder('latin1').decode(bytes);
-    let extracted = [];
+    const extracted = [];
 
-    // Tenta descomprimir streams FlateDecode via DecompressionStream nativo do navegador
     if (typeof DecompressionStream !== 'undefined') {
       const streamRegex = /stream\r?\n([\s\S]*?)\r?\nendstream/g;
       let match;
       let count = 0;
-      while ((match = streamRegex.exec(latin)) !== null && count < 40) {
+      while ((match = streamRegex.exec(latin)) !== null && count < 50) {
         count++;
         const rawStr = match[1];
         const buf = new Uint8Array(rawStr.length);
@@ -3927,17 +4217,7 @@ window.FinApp = window.FinApp || {};
             const inner = tj.replace(/^\(/, '').replace(/\)\s*Tj$/, '').replace(/\\([()\\])/g, '$1');
             if (inner.trim()) extracted.push(inner);
           }
-        } catch (_) {
-          // stream não era deflate puro
-        }
-      }
-    }
-
-    // Também procura strings legíveis fora de streams comprimidos
-    if (!extracted.length) {
-      const plainTj = latin.match(/\(([^()]{3,120})\)\s*Tj/g) || [];
-      for (const tj of plainTj) {
-        extracted.push(tj.replace(/^\(/, '').replace(/\)\s*Tj$/, ''));
+        } catch (_) {}
       }
     }
     return extracted.join('\n');
@@ -3957,23 +4237,31 @@ window.FinApp = window.FinApp || {};
       if (window.pdfjsLib) {
         const pdf = await window.pdfjsLib.getDocument({ data: buf.slice(0) }).promise;
         let fullText = '';
-        for (let p = 1; p <= Math.min(pdf.numPages, 15); p++) {
+        for (let p = 1; p <= Math.min(pdf.numPages, 25); p++) {
           if (onProgress) onProgress(`Extraindo página ${p}/${pdf.numPages} de "${file.name}"...`);
           const page = await pdf.getPage(p);
           const tc = await page.getTextContent();
-          // Agrupa itens por linha (coordenada Y aproximada)
-          let lastY = null;
-          let line = '';
+
+          // Agrupa visualmente por linha (Y descendente com tolerância de 3.5px) e ordena X crescente
+          const rowBuckets = [];
           for (const item of tc.items) {
-            const y = Math.round(item.transform[5]);
-            if (lastY !== null && Math.abs(y - lastY) > 4) {
-              fullText += line.trim() + '\n';
-              line = '';
+            const str = (item.str || '').trim();
+            if (!str) continue;
+            const x = item.transform[4];
+            const y = item.transform[5];
+            let bucket = rowBuckets.find(b => Math.abs(b.y - y) <= 3.5);
+            if (!bucket) {
+              bucket = { y, cells: [] };
+              rowBuckets.push(bucket);
             }
-            line += item.str + ' ';
-            lastY = y;
+            bucket.cells.push({ x, str });
           }
-          if (line.trim()) fullText += line.trim() + '\n';
+
+          rowBuckets.sort((a, b) => b.y - a.y);
+          for (const b of rowBuckets) {
+            b.cells.sort((a, c) => a.x - c.x);
+            fullText += b.cells.map(c => c.str).join(' ') + '\n';
+          }
         }
         if (fullText.trim()) return fullText;
       }
@@ -4010,7 +4298,7 @@ window.FinApp = window.FinApp || {};
         ocrText = (res && res.data && res.data.text) ? res.data.text : '';
       }
     } catch (e) {
-      console.warn('OCR indisponível offline; exibindo preview para conferência manual:', e);
+      console.warn('OCR indisponível offline; exibindo preview:', e);
     }
 
     return { text: ocrText, previewImage: dataUrl };
@@ -4020,41 +4308,30 @@ window.FinApp = window.FinApp || {};
     const buf = await file.arrayBuffer();
     let txt = new TextDecoder('utf-8').decode(buf);
     if (txt.includes('\uFFFD')) {
-      try {
-        txt = new TextDecoder('windows-1252').decode(buf);
-      } catch (_) {}
+      try { txt = new TextDecoder('windows-1252').decode(buf); } catch (_) {}
     }
     return txt;
   }
 
   async function parseUploadedFile(file, state, onProgress) {
     const ext = (file.name.split('.').pop() || '').toLowerCase();
-
     if (ext === 'ofx' || ext === 'qfx') {
       if (onProgress) onProgress(`Interpretando extrato OFX "${file.name}"...`);
-      const text = await readTextSmartEncoding(file);
-      return parseOFX(text, file.name, state);
+      return parseOFX(await readTextSmartEncoding(file), file.name, state);
     }
-
     if (ext === 'csv' || ext === 'tsv') {
       if (onProgress) onProgress(`Interpretando planilha CSV "${file.name}"...`);
-      const text = await readTextSmartEncoding(file);
-      return parseCSV(text, file.name, state);
+      return parseCSV(await readTextSmartEncoding(file), file.name, state);
     }
-
     if (ext === 'pdf') {
       const text = await extractTextFromPDF(file, onProgress);
       return extractFromUnstructuredText(text, file.name, state, null);
     }
-
     if (['jpg', 'jpeg', 'png', 'webp'].includes(ext)) {
       const { text, previewImage } = await extractTextFromImage(file, onProgress);
       return extractFromUnstructuredText(text, file.name, state, previewImage);
     }
-
-    // Texto simples (ex.: boleto copiado / exemplo)
-    const text = await readTextSmartEncoding(file);
-    return extractFromUnstructuredText(text, file.name, state, null);
+    return extractFromUnstructuredText(await readTextSmartEncoding(file), file.name, state, null);
   }
 
   function parseRawString(fileName, content, state) {
@@ -4064,31 +4341,77 @@ window.FinApp = window.FinApp || {};
     return extractFromUnstructuredText(content, fileName, state, null);
   }
 
-  /* ------------------ 5. REGRA ANTIDUPLICIDADE & VÍNCULO BOLETO/FATURA ------------------ */
+  /* ------------------ 5. AUTO-EXCLUSÃO DE DUPLICATAS CONFIRMADAS + ZONA DE QUARENTENA ------------------ */
   function analyzeDuplicates(drafts, existingTransactions) {
     const existing = existingTransactions || [];
 
     return drafts.map((item, idx) => {
       const normDesc = U.normalizeText(item.description);
-      let dupInfo = null;
 
-      // Caso 1: Pagamento de fatura de cartão OU movimentação interna (Caixinha/RDB/Entre contas)
-      const isCardItem = item.paymentMethod === 'Crédito';
-      const internalMatch = isInternalMovementDesc(normDesc, isCardItem);
+      // 1) DUPLICIDADE 100% CONFIRMADA contra o banco existente -> AUTO-EXCLUIR (não entra no saldo!)
+      for (const tx of existing) {
+        if (tx.type !== item.type) continue;
+        const sameFit = item.fitId && tx.fitId && item.fitId === tx.fitId;
+        const valDiff = Math.abs(tx.amount - item.amount);
+        const daysDiff = Math.abs(U.diffDaysISO(item.date, tx.date));
+        const sim = U.textSimilarity(item.description, tx.description);
 
-      if (internalMatch) {
-        dupInfo = {
-          kind: internalMatch.kind,
-          severity: 'high',
-          title: internalMatch.title,
-          reason: internalMatch.reason,
-          matchedTxId: null,
-          matchedSummary: null
-        };
-        return { ...item, duplicateInfo: dupInfo, action: 'mark_internal', isInternal: true };
+        if (sameFit || (valDiff <= 0.01 && daysDiff === 0 && sim >= 0.78)) {
+          return {
+            ...item,
+            action: 'auto_excluded',
+            selected: false,
+            duplicateInfo: {
+              kind: 'confirmed_duplicate',
+              severity: 'auto',
+              title: 'Duplicata 100% confirmada (excluída automaticamente)',
+              reason: `Idêntico ao lançamento já salvo "${tx.description}" (${U.formatBRL(tx.amount)}) em ${U.formatDateBR(tx.date)}. Removido do saldo automaticamente.`,
+              matchedTxId: tx.id
+            }
+          };
+        }
       }
 
-      // Caso 2: Vínculo Boleto / Conta Fixa existente ↔ Pagamento no Extrato
+      // 2) DUPLICIDADE 100% CONFIRMADA dentro do próprio lote -> AUTO-EXCLUIR
+      for (let j = 0; j < idx; j++) {
+        const prev = drafts[j];
+        if (prev.type === item.type && Math.abs(prev.amount - item.amount) <= 0.01 &&
+          prev.date === item.date && U.textSimilarity(prev.description, item.description) >= 0.85) {
+          return {
+            ...item,
+            action: 'auto_excluded',
+            selected: false,
+            duplicateInfo: {
+              kind: 'confirmed_batch_duplicate',
+              severity: 'auto',
+              title: 'Duplicata idêntica no mesmo arquivo (excluída automaticamente)',
+              reason: `Repetição exata de "${prev.description}" (${U.formatBRL(prev.amount)}) em ${U.formatDateBR(prev.date)}.`,
+              matchedTxId: null
+            }
+          };
+        }
+      }
+
+      // 3) ZONA DE QUARENTENA: Pagamento de fatura / Caixinha / RDB / Transferência interna
+      const isCardItem = item.paymentMethod === 'Crédito';
+      const internalMatch = isInternalMovementDesc(normDesc, isCardItem);
+      if (internalMatch) {
+        return {
+          ...item,
+          action: 'quarantine',
+          isInternal: true,
+          quarantineReason: internalMatch.title,
+          duplicateInfo: {
+            kind: internalMatch.kind,
+            severity: 'quarantine',
+            title: internalMatch.title,
+            reason: internalMatch.reason,
+            matchedTxId: null
+          }
+        };
+      }
+
+      // 4) ZONA DE QUARENTENA: Vínculo Boleto / Conta Fixa existente ↔ Pagamento no Extrato
       let bestBillMatch = null;
       let bestBillScore = 0;
       for (const tx of existing) {
@@ -4118,57 +4441,58 @@ window.FinApp = window.FinApp || {};
       }
 
       if (bestBillMatch) {
-        dupInfo = {
-          kind: 'link_bill',
-          severity: 'high',
-          title: 'Boleto / Conta correspondente encontrada!',
-          reason: `Corresponde à conta "${bestBillMatch.description}" (${U.formatBRL(bestBillMatch.amount)}, venc. ${U.formatDateBR(bestBillMatch.dueDate || bestBillMatch.date)}). Vincule para marcar como paga sem duplicar o gasto.`,
-          matchedTxId: bestBillMatch.id,
-          matchedSummary: `${bestBillMatch.description} • ${U.formatBRL(bestBillMatch.amount)}`
+        return {
+          ...item,
+          action: 'quarantine',
+          quarantineReason: 'Boleto correspondente encontrado',
+          duplicateInfo: {
+            kind: 'link_bill',
+            severity: 'quarantine',
+            title: 'Boleto / Conta correspondente encontrada (Quarentena)',
+            reason: `Corresponde à conta "${bestBillMatch.description}" (${U.formatBRL(bestBillMatch.amount)}, venc. ${U.formatDateBR(bestBillMatch.dueDate || bestBillMatch.date)}). Aprove como vínculo para marcar como paga sem duplicar.`,
+            matchedTxId: bestBillMatch.id
+          }
         };
-        return { ...item, duplicateInfo: dupInfo, action: 'link_existing' };
       }
 
-      // Caso 3: Duplicidade direta com lançamento já salvo no banco
+      // 5) ZONA DE QUARENTENA: Possível duplicidade parcial (mesmo valor em ±5 dias no banco ou no lote)
       for (const tx of existing) {
-        if (tx.type !== item.type) continue;
-        const sameFit = item.fitId && tx.fitId && item.fitId === tx.fitId;
-        const valDiff = Math.abs(tx.amount - item.amount);
-        const daysDiff = Math.abs(U.diffDaysISO(item.date, tx.date));
-        const sim = U.textSimilarity(item.description, tx.description);
-
-        if (sameFit || (valDiff <= 0.05 && daysDiff <= 4 && (sim >= 0.45 || (daysDiff === 0 && tx.categoryId === item.categoryId)))) {
-          dupInfo = {
-            kind: 'duplicate',
-            severity: 'high',
-            title: 'Lançamento duplicado detectado',
-            reason: `Já existe "${tx.description}" (${U.formatBRL(tx.amount)}) em ${U.formatDateBR(tx.date)}.`,
-            matchedTxId: tx.id,
-            matchedSummary: `${tx.description} • ${U.formatDateBR(tx.date)}`
+        if (tx.isInternal || tx.type !== item.type) continue;
+        if (Math.abs(tx.amount - item.amount) <= 0.05 && Math.abs(U.diffDaysISO(item.date, tx.date)) <= 5) {
+          return {
+            ...item,
+            action: 'quarantine',
+            quarantineReason: 'Possível duplicidade (mesmo valor em data próxima)',
+            duplicateInfo: {
+              kind: 'suspect_duplicate',
+              severity: 'quarantine',
+              title: 'Possível duplicidade — aguarda sua aprovação',
+              reason: `Valor idêntico (${U.formatBRL(tx.amount)}) ao lançamento "${tx.description}" em ${U.formatDateBR(tx.date)}. Aprove se for uma compra diferente ou exclua se for repetida.`,
+              matchedTxId: tx.id
+            }
           };
-          return { ...item, duplicateInfo: dupInfo, action: 'skip', selected: false };
         }
       }
 
-      // Caso 4: Duplicidade dentro do próprio lote em revisão
       for (let j = 0; j < idx; j++) {
         const prev = drafts[j];
-        if (prev.type === item.type && Math.abs(prev.amount - item.amount) <= 0.05 &&
-          Math.abs(U.diffDaysISO(prev.date, item.date)) <= 3 &&
-          U.textSimilarity(prev.description, item.description) >= 0.5) {
-          dupInfo = {
-            kind: 'batch_duplicate',
-            severity: 'medium',
-            title: 'Possível duplicata no mesmo lote',
-            reason: `Muito parecido com "${prev.description}" (${U.formatBRL(prev.amount)}) também listado nesta importação.`,
-            matchedTxId: null,
-            matchedSummary: prev.description
+        if (prev.type === item.type && Math.abs(prev.amount - item.amount) <= 0.05 && Math.abs(U.diffDaysISO(prev.date, item.date)) <= 3) {
+          return {
+            ...item,
+            action: 'quarantine',
+            quarantineReason: 'Possível duplicidade no lote importado',
+            duplicateInfo: {
+              kind: 'suspect_batch_duplicate',
+              severity: 'quarantine',
+              title: 'Possível duplicidade neste lote — aguarda aprovação',
+              reason: `Mesmo valor (${U.formatBRL(prev.amount)}) que "${prev.description}" em ${U.formatDateBR(prev.date)}. Confirme se são duas transações distintas.`,
+              matchedTxId: null
+            }
           };
-          return { ...item, duplicateInfo: dupInfo, action: 'skip', selected: false };
         }
       }
 
-      return { ...item, duplicateInfo: null };
+      return { ...item, duplicateInfo: null, quarantineReason: null };
     });
   }
 
@@ -5483,15 +5807,15 @@ window.FinApp = window.FinApp || {};
 
       <!-- 6 Cards de KPI -->
       <section class="grid-kpi">
-        <div class="kpi-card">
-          <div class="kpi-top"><span class="kpi-label">Receita Total</span><span class="kpi-icon">📈</span></div>
-          <div class="kpi-value text-success">${U.formatBRL(m.income)}</div>
+        <div class="kpi-card" style="border-top:3px solid var(--success);">
+          <div class="kpi-top"><span class="kpi-label">🟢 Entradas (Receita Total)</span><span class="kpi-icon">📈</span></div>
+          <div class="kpi-value text-success">+${U.formatBRL(m.income)}</div>
           <div class="kpi-meta">${renderDeltaBadge(m.incomeChangePct, false)}</div>
         </div>
 
-        <div class="kpi-card">
-          <div class="kpi-top"><span class="kpi-label">Despesa Total (Custo de Vida)</span><span class="kpi-icon">📉</span></div>
-          <div class="kpi-value text-danger">${U.formatBRL(m.totalExpense)}</div>
+        <div class="kpi-card" style="border-top:3px solid var(--danger);">
+          <div class="kpi-top"><span class="kpi-label">🔴 Saídas (Custo de Vida)</span><span class="kpi-icon">📉</span></div>
+          <div class="kpi-value text-danger">-${U.formatBRL(m.totalExpense)}</div>
           <div class="kpi-meta">${renderDeltaBadge(m.expenseChangePct, true)}</div>
           <div class="kpi-meta" style="font-size:11.5px;">
             <span>💳 Cartão: <strong>${U.formatBRL(m.creditCardExpense)}</strong></span>
@@ -5670,20 +5994,23 @@ window.FinApp = window.FinApp || {};
       ).join('');
 
       const tipLines = [`<strong>${U.formatDateBR(day.date)} (${U.weekdayLabelBR(day.date)})</strong>`];
-      if (day.expense > 0) tipLines.push(`Saídas: ${U.formatBRL(day.expense)}`);
-      if (day.income > 0) tipLines.push(`Entradas: ${U.formatBRL(day.income)}`);
+      if (day.income > 0) tipLines.push(`<span style="color:#4ade80;">🟢 Entradas: +${U.formatBRL(day.income)}</span>`);
+      if (day.expense > 0) tipLines.push(`<span style="color:#f87171;">🔴 Saídas: -${U.formatBRL(day.expense)}</span>`);
       if (day.billsDue.length) tipLines.push(`Vencimentos: ${day.billsDue.map(b => b.description).join(', ')}`);
       if (tipLines.length === 1) tipLines.push('Sem movimentações');
 
+      const incomeCls = day.income > 0 ? (day.expense <= 0 ? 'has-income-only' : 'has-income') : '';
+
       return `
-        <button type="button" class="heatmap-cell heat-${day.heatLevel} ${isToday ? 'today' : ''} ${isSel ? 'selected' : ''}"
+        <button type="button" class="heatmap-cell heat-${day.heatLevel} ${incomeCls} ${isToday ? 'today' : ''} ${isSel ? 'selected' : ''}"
           data-select-day="${day.date}" data-tip="${U.escapeHTML(tipLines.join('<br>'))}">
           <div class="hm-top">
             <span>${day.day}</span>
             <span class="hm-dots">${dots}</span>
           </div>
-          <div class="hm-val ${day.expense > 0 ? 'text-danger' : 'text-muted'}">
-            ${day.expense > 0 ? U.formatBRLCompact(day.expense) : (day.income > 0 ? `+${U.formatBRLCompact(day.income)}` : '')}
+          <div class="hm-vals">
+            ${day.income > 0 ? `<div class="hm-val hm-val-in">+${U.formatBRLCompact(day.income)}</div>` : ''}
+            ${day.expense > 0 ? `<div class="hm-val hm-val-out">-${U.formatBRLCompact(day.expense)}</div>` : ''}
           </div>
         </button>
       `;
@@ -5793,12 +6120,11 @@ window.FinApp = window.FinApp || {};
           </div>
 
           <div class="heatmap-legend">
-            <span>Intensidade de gasto:</span>
-            <span><i class="legend-swatch" style="background:var(--bg-subtle);border:1px solid var(--border)"></i>R$ 0</span>
-            <span><i class="legend-swatch" style="background:rgba(16,185,129,0.22)"></i>Baixo</span>
-            <span><i class="legend-swatch" style="background:rgba(245,158,11,0.28)"></i>Moderado</span>
-            <span><i class="legend-swatch" style="background:rgba(249,115,22,0.34)"></i>Alto</span>
-            <span><i class="legend-swatch" style="background:rgba(220,38,38,0.38)"></i>Pico</span>
+            <span><strong class="text-success">🟢 +Valor</strong> = Entrada (Receita)</span>
+            <span><strong class="text-danger">🔴 -Valor</strong> = Saída (Gasto)</span>
+            <span>| Calor de gastos:</span>
+            <span><i class="legend-swatch" style="background:rgba(245,158,11,0.22)"></i>Moderado</span>
+            <span><i class="legend-swatch" style="background:rgba(220,38,38,0.34)"></i>Alto/Pico</span>
             <span style="margin-left:auto;">Boletos: <span class="hm-dot bill-paid" style="display:inline-block"></span> Pago • <span class="hm-dot bill-due" style="display:inline-block"></span> A vencer • <span class="hm-dot bill-overdue" style="display:inline-block"></span> Vencido</span>
           </div>
         </div>
@@ -5974,6 +6300,10 @@ window.FinApp = window.FinApp || {};
       .join('');
 
     const activeImport = queue.filter(i => i.action === 'import');
+    const quarantineItems = queue.map((item, idx) => ({ item, idx })).filter(x => x.item.action === 'quarantine');
+    const autoExcludedItems = queue.map((item, idx) => ({ item, idx })).filter(x => x.item.action === 'auto_excluded');
+    const regularReviewItems = queue.map((item, idx) => ({ item, idx })).filter(x => x.item.action !== 'quarantine' && x.item.action !== 'auto_excluded');
+
     const previewIncome = activeImport.filter(i => i.type === 'income').reduce((a, b) => a + (Number(b.amount) || 0), 0);
     const previewExpenseItems = activeImport.filter(i => i.type === 'expense');
     const previewExpense = previewExpenseItems.reduce((a, b) => a + (Number(b.amount) || 0), 0);
@@ -5983,77 +6313,123 @@ window.FinApp = window.FinApp || {};
     const previewExcludedTotal = previewExcluded.reduce((a, b) => a + (Number(b.amount) || 0), 0);
     const previewNet = previewIncome - previewExpense;
 
+    const autoExcludedHtml = autoExcludedItems.length ? `
+      <div class="alert-box info">
+        <span style="font-size:18px;">🗑️</span>
+        <div style="width:100%;">
+          <strong>${autoExcludedItems.length} duplicata(s) 100% confirmada(s) excluída(s) automaticamente</strong> (não entram no saldo).
+          <details style="margin-top:6px;">
+            <summary style="cursor:pointer;font-size:12px;font-weight:600;">Ver itens excluídos automaticamente</summary>
+            <div style="margin-top:8px;display:flex;flex-direction:column;gap:6px;">
+              ${autoExcludedItems.map(({ item, idx }) => `
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px;padding:6px 10px;background:var(--bg-elevated);border-radius:6px;">
+                  <span><strong>${U.formatDateBR(item.date)}</strong> • ${U.escapeHTML(item.description)} • <strong class="num">${U.formatBRL(item.amount)}</strong> — <span class="text-muted">${U.escapeHTML(item.duplicateInfo ? item.duplicateInfo.reason : '')}</span></span>
+                  <button type="button" class="btn btn-ghost btn-xs" data-q-action="import" data-q-idx="${idx}">Restaurar</button>
+                </div>
+              `).join('')}
+            </div>
+          </details>
+        </div>
+      </div>
+    ` : '';
+
+    const quarantineHtml = quarantineItems.length ? `
+      <section class="quarantine-card">
+        <div class="card-header" style="margin-bottom:12px;">
+          <div>
+            <h2 class="card-title">☣️ Zona de Quarentena — Aguardando Sua Aprovação (${quarantineItems.length})</h2>
+            <p class="card-subtitle">Transações suspeitas de duplicidade, pagamentos de fatura ou movimentações internas. <strong>Nada aqui entra no seu saldo</strong> sem a sua aprovação.</p>
+          </div>
+          <button type="button" id="btn-reject-all-quarantine" class="btn btn-danger-outline btn-xs">🗑️ Excluir Todos da Quarentena</button>
+        </div>
+
+        ${quarantineItems.map(({ item, idx }) => `
+          <div class="quarantine-item">
+            <div style="flex:1;min-width:250px;">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span class="badge ${item.type === 'income' ? 'badge-success' : 'badge-danger'}">${item.type === 'income' ? '🟢 Entrada' : '🔴 Saída'}</span>
+                <strong>${U.formatDateBR(item.date)}</strong>
+                <span class="fw-700">${U.escapeHTML(item.description)}</span>
+                <span class="num fw-700 ${item.type === 'income' ? 'text-success' : 'text-danger'}">${item.type === 'income' ? '+' : '-'}${U.formatBRL(item.amount)}</span>
+                <span class="badge badge-neutral">${U.escapeHTML(item.paymentMethod)}</span>
+              </div>
+              <div style="font-size:12px;margin-top:4px;">
+                <strong>Motivo:</strong> ${U.escapeHTML(item.duplicateInfo ? item.duplicateInfo.reason : item.quarantineReason || 'Verificação manual recomendada.')}
+              </div>
+            </div>
+            <div class="quarantine-actions">
+              <button type="button" class="btn btn-primary btn-xs" data-q-action="import" data-q-idx="${idx}">✅ Aprovar no Saldo</button>
+              ${item.duplicateInfo && item.duplicateInfo.matchedTxId ? `<button type="button" class="btn btn-accent btn-xs" data-q-action="link_existing" data-q-idx="${idx}">🔗 Vincular Boleto</button>` : ''}
+              <button type="button" class="btn btn-outline btn-xs" data-q-action="mark_internal" data-q-idx="${idx}">🔁 Interno (Não Somar)</button>
+              <button type="button" class="btn btn-danger-outline btn-xs" data-q-action="skip" data-q-idx="${idx}">🗑️ Excluir</button>
+            </div>
+          </div>
+        `).join('')}
+      </section>
+    ` : '';
+
     const reviewSection = queue.length ? `
+      ${autoExcludedHtml}
+      ${quarantineHtml}
+
       <section class="card mb-18">
         <div class="card-header">
           <div>
-            <h2 class="card-title">🔍 Tela de Revisão antes de Salvar (${queue.length} lançamentos extraídos)</h2>
-            <p class="card-subtitle">Confira o que é <strong>Receita (verde)</strong>, <strong>Despesa (vermelho)</strong> e <strong>Pgto de Fatura / Interno (não soma)</strong> antes de consolidar.</p>
+            <h2 class="card-title">🔍 Tela de Revisão — Prontos para Salvar (${activeImport.length} aprovado(s))</h2>
+            <p class="card-subtitle">Confira <strong>🟢 Entradas (Receitas)</strong> e <strong>🔴 Saídas (Gastos)</strong> antes de salvar. Itens ainda na Quarentena não serão somados.</p>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button id="btn-clear-import-queue" class="btn btn-ghost btn-sm">Descartar Fila</button>
-            <button id="btn-commit-import" class="btn btn-primary btn-sm">✓ Confirmar e Salvar Lançamentos</button>
+            <button id="btn-commit-import" class="btn btn-primary btn-sm">✓ Confirmar e Salvar Aprovados (${activeImport.length})</button>
           </div>
         </div>
 
         <div class="grid-kpi" style="margin-bottom:14px;">
           <div class="kpi-card" style="border-left:4px solid var(--success);">
             <div class="kpi-label">🟢 Entradas (Receitas)</div>
-            <div class="kpi-value text-success">${U.formatBRL(previewIncome)}</div>
+            <div class="kpi-value text-success">+${U.formatBRL(previewIncome)}</div>
             <div class="kpi-meta"><span>${activeImport.filter(i => i.type === 'income').length} lançamento(s)</span></div>
           </div>
           <div class="kpi-card" style="border-left:4px solid var(--danger);">
             <div class="kpi-label">🔴 Saídas (Gastos Reais)</div>
-            <div class="kpi-value text-danger">${U.formatBRL(previewExpense)}</div>
+            <div class="kpi-value text-danger">-${U.formatBRL(previewExpense)}</div>
             <div class="kpi-meta"><span>💳 Cartão: ${U.formatBRL(previewCardExp)} • 🏦 Pix/Déb: ${U.formatBRL(previewDirectExp)}</span></div>
           </div>
           <div class="kpi-card" style="border-left:4px solid var(--accent);">
-            <div class="kpi-label">🧮 Saldo Líquido do Lote</div>
+            <div class="kpi-label">🧮 Saldo Líquido Aprovado</div>
             <div class="kpi-value ${previewNet >= 0 ? 'text-success' : 'text-danger'}">${U.formatSignedBRL(previewNet)}</div>
             <div class="kpi-meta"><span>Entradas − Saídas reais</span></div>
           </div>
-          <div class="kpi-card" style="border-left:4px solid var(--text-muted);">
-            <div class="kpi-label">🔁 Excluídos (Fatura / Interno / Dup.)</div>
+          <div class="kpi-card" style="border-left:4px solid var(--warning);">
+            <div class="kpi-label">☣️ Quarentena / Excluídos</div>
             <div class="kpi-value text-muted">${U.formatBRL(previewExcludedTotal)}</div>
-            <div class="kpi-meta"><span>${previewExcluded.length} item(ns) que NÃO entram no custo</span></div>
+            <div class="kpi-meta"><span>${quarantineItems.length} quarentena • ${autoExcludedItems.length} auto-excluído(s)</span></div>
           </div>
         </div>
-
-        ${dupCount > 0 ? `
-          <div class="alert-box warning">
-            <span style="font-size:18px;">🛡️</span>
-            <div>
-              <strong>Regra Antiduplicidade Ativada:</strong> Encontramos <strong>${dupCount} possível(is) duplicidade(s) ou vínculo(s) boleto ↔ extrato / fatura</strong>.
-              Revise a coluna <em>Ação Antiduplicidade</em> abaixo — já sugerimos a opção mais segura para não somar o mesmo gasto duas vezes!
-            </div>
-          </div>
-        ` : ''}
 
         <div class="table-wrap">
           <table class="data-table review-table">
             <thead>
               <tr>
-                <th>Arquivo / Preview</th>
+                <th>Origem / Tipo</th>
                 <th>Data / Venc.</th>
-                <th>Descrição &amp; Alertas Antiduplicidade</th>
+                <th>Descrição / Estabelecimento</th>
                 <th>Valor (R$)</th>
                 <th>Pagamento &amp; Conta</th>
                 <th>Categoria</th>
-                <th>Ação Antiduplicidade</th>
+                <th>Status</th>
               </tr>
             </thead>
             <tbody>
-              ${queue.map((item, idx) => {
-                const rowCls = item.action === 'skip'
-                  ? 'row-muted'
-                  : (item.duplicateInfo ? (item.duplicateInfo.severity === 'high' ? 'row-warning' : '') : '');
+              ${regularReviewItems.length ? regularReviewItems.map(({ item, idx }) => {
+                const rowCls = item.action === 'skip' || item.action === 'mark_internal' ? 'row-muted' : '';
                 return `
                   <tr class="${rowCls}" data-draft-idx="${idx}">
-                    <td style="min-width:110px;">
-                      <div style="font-size:11.5px;font-weight:600;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${U.escapeHTML(item.sourceFile)}">${U.escapeHTML(item.sourceFile)}</div>
+                    <td style="min-width:125px;">
+                      <div style="font-size:11px;font-weight:600;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${U.escapeHTML(item.sourceFile)}">${U.escapeHTML(item.detectedProfile || item.sourceFile)}</div>
                       <select data-draft-field="type" data-idx="${idx}" style="margin-top:4px;width:100%;font-weight:700;color:${item.type === 'income' ? 'var(--success)' : 'var(--danger)'};">
-                        <option value="expense" ${item.type === 'expense' ? 'selected' : ''}>🔴 Despesa (Gasto)</option>
-                        <option value="income" ${item.type === 'income' ? 'selected' : ''}>🟢 Receita (Entrada)</option>
+                        <option value="expense" ${item.type === 'expense' ? 'selected' : ''}>🔴 Saída (Gasto)</option>
+                        <option value="income" ${item.type === 'income' ? 'selected' : ''}>🟢 Entrada (Receita)</option>
                       </select>
                       ${item.previewImage ? `<img src="${item.previewImage}" alt="Preview boleto" style="margin-top:6px;width:90px;height:60px;object-fit:cover;border-radius:6px;border:1px solid var(--border);cursor:pointer;" onclick="window.open('${item.previewImage}')" title="Clique para ampliar" />` : ''}
                     </td>
@@ -6061,17 +6437,11 @@ window.FinApp = window.FinApp || {};
                       <input type="date" data-draft-field="date" data-idx="${idx}" value="${item.date}" title="Data do lançamento" style="width:100%;margin-bottom:4px;" />
                       <input type="date" data-draft-field="dueDate" data-idx="${idx}" value="${item.dueDate || item.date}" title="Data de vencimento" style="width:100%;" />
                     </td>
-                    <td style="min-width:240px;">
+                    <td style="min-width:230px;">
                       <input type="text" data-draft-field="description" data-idx="${idx}" value="${U.escapeHTML(item.description)}" style="width:100%;" />
-                      ${item.duplicateInfo ? `
-                        <div class="dup-box ${item.duplicateInfo.severity === 'high' ? 'high' : ''}">
-                          <strong>⚠ ${U.escapeHTML(item.duplicateInfo.title)}</strong><br>
-                          ${U.escapeHTML(item.duplicateInfo.reason)}
-                        </div>
-                      ` : ''}
                     </td>
                     <td style="min-width:105px;">
-                      <input type="text" class="num fw-600" data-draft-field="amount" data-idx="${idx}" value="${U.formatNumberBR(item.amount, 2)}" style="width:95px;text-align:right;" />
+                      <input type="text" class="num fw-700 ${item.type === 'income' ? 'text-success' : 'text-danger'}" data-draft-field="amount" data-idx="${idx}" value="${U.formatNumberBR(item.amount, 2)}" style="width:95px;text-align:right;" />
                     </td>
                     <td style="min-width:145px;">
                       <select data-draft-field="paymentMethod" data-idx="${idx}" style="width:100%;margin-bottom:4px;">
@@ -6086,17 +6456,18 @@ window.FinApp = window.FinApp || {};
                         ${catOptions(item.type, item.categoryId)}
                       </select>
                     </td>
-                    <td style="min-width:175px;">
+                    <td style="min-width:170px;">
                       <select data-draft-field="action" data-idx="${idx}" style="width:100%;font-weight:600;">
-                        <option value="import" ${item.action === 'import' ? 'selected' : ''}>✅ Importar como novo</option>
-                        ${item.duplicateInfo && item.duplicateInfo.matchedTxId ? `<option value="link_existing" ${item.action === 'link_existing' ? 'selected' : ''}>🔗 Vincular ao boleto existente</option>` : ''}
-                        <option value="mark_internal" ${item.action === 'mark_internal' ? 'selected' : ''}>🔁 Transferência / Pgto Fatura</option>
-                        <option value="skip" ${item.action === 'skip' ? 'selected' : ''}>🚫 Ignorar (Duplicata)</option>
+                        <option value="import" ${item.action === 'import' ? 'selected' : ''}>✅ Aprovado (Salvar)</option>
+                        ${item.duplicateInfo && item.duplicateInfo.matchedTxId ? `<option value="link_existing" ${item.action === 'link_existing' ? 'selected' : ''}>🔗 Vincular ao boleto</option>` : ''}
+                        <option value="mark_internal" ${item.action === 'mark_internal' ? 'selected' : ''}>🔁 Interno (Não somar)</option>
+                        <option value="quarantine" ${item.action === 'quarantine' ? 'selected' : ''}>☣️ Enviar p/ Quarentena</option>
+                        <option value="skip" ${item.action === 'skip' ? 'selected' : ''}>🚫 Excluir</option>
                       </select>
                     </td>
                   </tr>
                 `;
-              }).join('')}
+              }).join('') : `<tr><td colspan="7" class="text-center text-muted" style="padding:22px;">Todos os itens estão na Zona de Quarentena acima ou foram auto-excluídos.</td></tr>`}
             </tbody>
           </table>
         </div>
@@ -7200,7 +7571,7 @@ window.FinApp = window.FinApp || {};
     let skipped = 0;
 
     for (const item of appState.importQueue) {
-      if (item.action === 'skip') {
+      if (item.action === 'skip' || item.action === 'auto_excluded' || item.action === 'quarantine') {
         skipped++;
         continue;
       }
@@ -7426,6 +7797,30 @@ window.FinApp = window.FinApp || {};
 
     const btnCommitImport = document.getElementById('btn-commit-import');
     if (btnCommitImport) btnCommitImport.addEventListener('click', commitImportQueue);
+
+    // Botões de decisão rápida na Zona de Quarentena e Auto-Excluídos
+    root.querySelectorAll('[data-q-action]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.qIdx);
+        const action = btn.dataset.qAction;
+        const item = appState.importQueue[idx];
+        if (!item) return;
+        item.action = action;
+        item.isInternal = (action === 'mark_internal');
+        render();
+      });
+    });
+
+    const btnRejectAllQ = document.getElementById('btn-reject-all-quarantine');
+    if (btnRejectAllQ) {
+      btnRejectAllQ.addEventListener('click', () => {
+        appState.importQueue.forEach(item => {
+          if (item.action === 'quarantine') item.action = 'skip';
+        });
+        U.toast('Todos os itens da Quarentena foram marcados como excluídos.');
+        render();
+      });
+    }
 
     const btnClearQueue = document.getElementById('btn-clear-import-queue');
     if (btnClearQueue) {
