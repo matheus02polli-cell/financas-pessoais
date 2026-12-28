@@ -1461,6 +1461,70 @@ table.data-table tbody tr.row-muted {
 .quarantine-item:last-child { margin-bottom: 0; }
 .quarantine-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 
+/* ---------- Destaque de Cartão de Crédito na Linha do Tempo & Heatmap ---------- */
+.timeline-filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.tf-pill {
+  border: 1px solid var(--border-strong);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.tf-pill:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+.tf-pill.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+
+.tf-pill-credit.active {
+  background: #7c3aed;
+  border-color: #7c3aed;
+  color: #fff;
+}
+
+.badge-credit {
+  background: rgba(124, 58, 237, 0.16);
+  color: #a78bfa;
+  border: 1px solid rgba(124, 58, 237, 0.32);
+}
+
+html[data-theme="light"] .badge-credit {
+  background: rgba(124, 58, 237, 0.10);
+  color: #6d28d9;
+  border-color: rgba(124, 58, 237, 0.25);
+}
+
+.tx-item.is-credit {
+  border-left: 3px solid #8b5cf6;
+  padding-left: 11px;
+}
+
+.hm-credit-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #8b5cf6;
+  display: inline-block;
+  box-shadow: 0 0 0 1px rgba(139, 92, 246, 0.35);
+}
+
 /* ---------- Impressão / Exportação PDF do Relatório Mensal ---------- */
 @media print {
   * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
@@ -4895,20 +4959,48 @@ window.FinApp = window.FinApp || {};
     const filtered = applyFilters(state.transactions, filters).filter(t => !t.isInternal);
     const monthTxs = filtered.filter(t => U.getMonthKey(t.date) === monthKey);
 
-    // Agrupa por dia
+    // Agrupa por dia (incluindo gastos no Cartão de Crédito e na Conta Corrente/Pix/Débito)
     const dayMap = {};
     for (let d = 1; d <= totalDays; d++) {
       const iso = `${year}-${U.pad2(month)}-${U.pad2(d)}`;
-      dayMap[iso] = { date: iso, day: d, income: 0, expense: 0, transactions: [], billsDue: [] };
+      dayMap[iso] = {
+        date: iso,
+        day: d,
+        income: 0,
+        expense: 0,
+        creditExpense: 0,
+        accountExpense: 0,
+        transactions: [],
+        billsDue: []
+      };
     }
+
+    let creditSpent = 0;
+    let accountSpent = 0;
+    let creditCount = 0;
+    let accountCount = 0;
 
     for (const tx of monthTxs) {
       const slot = dayMap[tx.date];
       if (!slot) continue;
       slot.transactions.push(tx);
       const isSav = catMap[tx.categoryId] && catMap[tx.categoryId].bucket === 'savings';
-      if (tx.type === 'income') slot.income += tx.amount;
-      else if (!isSav) slot.expense += tx.amount;
+      const isCredit = tx.paymentMethod === 'Crédito';
+      if (isCredit) creditCount++;
+      else accountCount++;
+
+      if (tx.type === 'income') {
+        slot.income += tx.amount;
+      } else if (!isSav) {
+        slot.expense += tx.amount;
+        if (isCredit) {
+          slot.creditExpense += tx.amount;
+          creditSpent += tx.amount;
+        } else {
+          slot.accountExpense += tx.amount;
+          accountSpent += tx.amount;
+        }
+      }
     }
 
     // Marca vencimentos no calendário
@@ -4977,6 +5069,10 @@ window.FinApp = window.FinApp || {};
       spentSoFar,
       pendingCommitted,
       totalMonthExpense,
+      creditSpent,
+      accountSpent,
+      creditCount,
+      accountCount,
       remainingBudgetRaw,
       avgDailySpend,
       safeDailyLimit,
@@ -6114,6 +6210,7 @@ window.FinApp = window.FinApp || {};
     const d = A.getDailyMetrics(appState.data, appState.selectedMonth, appState.filters);
     const catMap = A.getCategoryMap(appState.data);
     const selectedDay = appState.selectedDay;
+    const timelineFilter = appState.dailyTimelineFilter || 'all';
 
     const safeStatus = d.safeDailyLimitRaw <= 0
       ? { cls: 'text-danger', badge: 'badge-danger', txt: 'Orçamento excedido' }
@@ -6132,18 +6229,21 @@ window.FinApp = window.FinApp || {};
 
       const tipLines = [`<strong>${U.formatDateBR(day.date)} (${U.weekdayLabelBR(day.date)})</strong>`];
       if (day.income > 0) tipLines.push(`<span style="color:#4ade80;">🟢 Entradas: +${U.formatBRL(day.income)}</span>`);
-      if (day.expense > 0) tipLines.push(`<span style="color:#f87171;">🔴 Saídas: -${U.formatBRL(day.expense)}</span>`);
+      if (day.expense > 0) tipLines.push(`<span style="color:#f87171;">🔴 Saídas totais: -${U.formatBRL(day.expense)}</span>`);
+      if (day.creditExpense > 0) tipLines.push(`<span style="color:#c084fc;">💳 Cartão de Crédito: -${U.formatBRL(day.creditExpense)}</span>`);
+      if (day.accountExpense > 0) tipLines.push(`<span style="color:#93c5fd;">🏦 Conta (Pix/Déb/Bol): -${U.formatBRL(day.accountExpense)}</span>`);
       if (day.billsDue.length) tipLines.push(`Vencimentos: ${day.billsDue.map(b => b.description).join(', ')}`);
       if (tipLines.length === 1) tipLines.push('Sem movimentações');
 
       const incomeCls = day.income > 0 ? (day.expense <= 0 ? 'has-income-only' : 'has-income') : '';
+      const creditDot = day.creditExpense > 0 ? `<span class="hm-credit-dot" title="Inclui gastos no Cartão de Crédito (${U.formatBRL(day.creditExpense)})"></span>` : '';
 
       return `
         <button type="button" class="heatmap-cell heat-${day.heatLevel} ${incomeCls} ${isToday ? 'today' : ''} ${isSel ? 'selected' : ''}"
           data-select-day="${day.date}" data-tip="${U.escapeHTML(tipLines.join('<br>'))}">
           <div class="hm-top">
             <span>${day.day}</span>
-            <span class="hm-dots">${dots}</span>
+            <span class="hm-dots">${creditDot}${dots}</span>
           </div>
           <div class="hm-vals">
             ${day.income > 0 ? `<div class="hm-val hm-val-in">+${U.formatBRLCompact(day.income)}</div>` : ''}
@@ -6153,9 +6253,22 @@ window.FinApp = window.FinApp || {};
       `;
     }).join('');
 
-    const visibleTimeline = selectedDay
+    const rawTimeline = selectedDay
       ? d.timelineDays.filter(g => g.date === selectedDay)
       : d.timelineDays;
+
+    const visibleTimeline = rawTimeline.map(group => {
+      const txs = group.transactions.filter(tx => {
+        if (timelineFilter === 'credit') return tx.paymentMethod === 'Crédito';
+        if (timelineFilter === 'account') return tx.paymentMethod !== 'Crédito';
+        return true;
+      });
+      if (!txs.length) return null;
+      const gIncome = txs.filter(t => t.type === 'income').reduce((a, t) => a + t.amount, 0);
+      const gExpense = txs.filter(t => t.type === 'expense' && !(catMap[t.categoryId] && catMap[t.categoryId].bucket === 'savings')).reduce((a, t) => a + t.amount, 0);
+      const gCredit = txs.filter(t => t.type === 'expense' && t.paymentMethod === 'Crédito' && !(catMap[t.categoryId] && catMap[t.categoryId].bucket === 'savings')).reduce((a, t) => a + t.amount, 0);
+      return { ...group, transactions: txs, income: gIncome, expense: gExpense, creditExpense: gCredit };
+    }).filter(Boolean);
 
     const timelineHtml = visibleTimeline.length ? visibleTimeline.map(group => `
       <div class="day-group">
@@ -6166,21 +6279,24 @@ window.FinApp = window.FinApp || {};
           <div class="day-group-totals">
             ${group.income > 0 ? `<span class="text-success fw-600">+${U.formatBRL(group.income)}</span>` : ''}
             ${group.expense > 0 ? `<span class="text-danger fw-600">-${U.formatBRL(group.expense)}</span>` : ''}
+            ${group.creditExpense > 0 ? `<span class="badge badge-credit" title="Gastos no cartão de crédito neste dia">💳 ${U.formatBRL(group.creditExpense)}</span>` : ''}
             <span class="badge badge-neutral">${group.transactions.length} lanç.</span>
           </div>
         </div>
         ${group.transactions.map(tx => {
           const cat = catMap[tx.categoryId] || { icon: '🏷️', name: 'Outros', color: '#64748b' };
+          const isCredit = tx.paymentMethod === 'Crédito';
           return `
-            <div class="tx-item">
+            <div class="tx-item ${isCredit ? 'is-credit' : ''}">
               <div class="tx-left">
                 <div class="tx-avatar" style="background:${cat.color}22;">${cat.icon}</div>
                 <div class="tx-info">
                   <div class="tx-desc">${U.escapeHTML(tx.description)}</div>
                   <div class="tx-meta">
+                    ${isCredit
+                      ? `<span class="badge badge-credit">💳 Crédito</span>`
+                      : `<span class="badge badge-neutral">🏦 ${U.escapeHTML(tx.paymentMethod)}</span>`}
                     <span>${U.escapeHTML(cat.name)}${tx.subcategory ? ` • ${U.escapeHTML(tx.subcategory)}` : ''}</span>
-                    <span>•</span>
-                    <span>${U.escapeHTML(tx.paymentMethod)}</span>
                     <span>•</span>
                     <span>${U.escapeHTML(A.getAccountName(tx.accountId, appState.data))}</span>
                     ${tx.status !== 'paid' ? `<span class="badge badge-warning">Pendente</span>` : ''}
@@ -6200,7 +6316,10 @@ window.FinApp = window.FinApp || {};
     `).join('') : `
       <div class="empty-state">
         <div class="empty-state-icon">📅</div>
-        <p>${selectedDay ? `Nenhum lançamento em ${U.formatDateBR(selectedDay)}.` : 'Nenhum lançamento registrado neste mês.'}</p>
+        <p>${timelineFilter === 'credit'
+          ? 'Nenhum gasto no cartão de crédito registrado neste período.'
+          : (selectedDay ? `Nenhum lançamento em ${U.formatDateBR(selectedDay)}.` : 'Nenhum lançamento registrado neste mês.')}</p>
+        ${timelineFilter !== 'all' ? `<button class="btn btn-outline btn-sm" data-daily-filter="all">Ver todos os lançamentos</button>` : ''}
         ${selectedDay ? `<button class="btn btn-outline btn-sm" data-select-day="">Ver todos os dias do mês</button>` : ''}
       </div>
     `;
@@ -6224,7 +6343,7 @@ window.FinApp = window.FinApp || {};
         <div class="kpi-card">
           <div class="kpi-top"><span class="kpi-label">Gasto Médio Diário Atual</span><span class="kpi-icon">⚡</span></div>
           <div class="kpi-value">${U.formatBRL(d.avgDailySpend)}<span style="font-size:13px;font-weight:500;">/dia</span></div>
-          <div class="kpi-meta"><span>Baseado em ${d.elapsedDays} dia(s) decorridos</span></div>
+          <div class="kpi-meta"><span>💳 Cartão: ${U.formatBRL(d.creditSpent)} • 🏦 Conta: ${U.formatBRL(d.accountSpent)}</span></div>
         </div>
 
         <div class="kpi-card">
@@ -6257,11 +6376,9 @@ window.FinApp = window.FinApp || {};
           </div>
 
           <div class="heatmap-legend">
-            <span><strong class="text-success">🟢 +Valor</strong> = Entrada (Receita)</span>
-            <span><strong class="text-danger">🔴 -Valor</strong> = Saída (Gasto)</span>
-            <span>| Calor de gastos:</span>
-            <span><i class="legend-swatch" style="background:rgba(245,158,11,0.22)"></i>Moderado</span>
-            <span><i class="legend-swatch" style="background:rgba(220,38,38,0.34)"></i>Alto/Pico</span>
+            <span><strong class="text-success">🟢 +Valor</strong> = Entrada</span>
+            <span><strong class="text-danger">🔴 -Valor</strong> = Saída (Conta + Cartão)</span>
+            <span><span class="hm-credit-dot" style="display:inline-block;vertical-align:middle;margin-right:3px;"></span>Dia com Cartão</span>
             <span style="margin-left:auto;">Boletos: <span class="hm-dot bill-paid" style="display:inline-block"></span> Pago • <span class="hm-dot bill-due" style="display:inline-block"></span> A vencer • <span class="hm-dot bill-overdue" style="display:inline-block"></span> Vencido</span>
           </div>
         </div>
@@ -6270,8 +6387,19 @@ window.FinApp = window.FinApp || {};
           <div class="card-header">
             <div>
               <h2 class="card-title">🕒 Linha do Tempo &amp; Extrato Diário</h2>
-              <p class="card-subtitle">${selectedDay ? `Filtrado para ${U.formatDateBR(selectedDay)}` : `Todos os dias com movimentação em ${U.formatMonthLabel(appState.selectedMonth, false)}`}</p>
+              <p class="card-subtitle">${selectedDay ? `Filtrado para ${U.formatDateBR(selectedDay)}` : `Conta corrente e cartão de crédito em ${U.formatMonthLabel(appState.selectedMonth, false)}`}</p>
             </div>
+          </div>
+          <div class="timeline-filter-pills">
+            <button type="button" class="tf-pill ${timelineFilter === 'all' ? 'active' : ''}" data-daily-filter="all">
+              Todos (${d.creditCount + d.accountCount})
+            </button>
+            <button type="button" class="tf-pill tf-pill-credit ${timelineFilter === 'credit' ? 'active' : ''}" data-daily-filter="credit">
+              💳 Cartão de Crédito (${d.creditCount} • ${U.formatBRL(d.creditSpent)})
+            </button>
+            <button type="button" class="tf-pill ${timelineFilter === 'account' ? 'active' : ''}" data-daily-filter="account">
+              🏦 Conta / Pix / Débito (${d.accountCount} • ${U.formatBRL(d.accountSpent)})
+            </button>
           </div>
           <div style="max-height:580px;overflow-y:auto;padding-right:4px;">
             ${timelineHtml}
@@ -7458,6 +7586,7 @@ window.FinApp = window.FinApp || {};
     activeTab: 'mensal',
     selectedMonth: U.getMonthKey(U.todayISO()),
     selectedDay: '',
+    dailyTimelineFilter: 'all',
     filters: {
       search: '',
       accountId: '',
@@ -7940,6 +8069,14 @@ window.FinApp = window.FinApp || {};
       btn.addEventListener('click', () => {
         const d = btn.dataset.selectDay;
         appState.selectedDay = (appState.selectedDay === d) ? '' : d;
+        render();
+      });
+    });
+
+    // Filtro rápido na Linha do Tempo Diária (Todos / Cartão de Crédito / Conta)
+    root.querySelectorAll('[data-daily-filter]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        appState.dailyTimelineFilter = btn.dataset.dailyFilter || 'all';
         render();
       });
     });
